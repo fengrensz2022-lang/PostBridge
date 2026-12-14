@@ -1374,7 +1374,8 @@ export default function StudioWorkspace() {
                 ))}
               <Button
                 variant="outline"
-                disabled={blocked || inspecting || !assets.some((a) => a.duration && a.analysis)}
+                disabled={blocked || inspecting || (showcase && !status?.ai) || !assets.some((a) => a.duration && a.analysis)}
+                title="根据手动保存的素材描述和当前分镜调用模型匹配"
                 onClick={() =>
                   action('自动匹配', async () => {
                     const d = await request(path + '/match', { method: 'POST' });
@@ -1461,7 +1462,7 @@ function AssetEditor({
             dirty.current = true;
             setText(e.target.value);
           }}
-          placeholder="例如：结尾 9 秒眼镜起雾。口播：My glasses fogged up!"
+          placeholder="例如：第 2 秒夹起米粉，镜头跟着筷子上移。口播：Look at that pull!"
         />
       </label>
       <div className="studio-actions">

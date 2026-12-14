@@ -351,3 +351,22 @@ test('Pages preflight and DeepSeek-only production configuration',async()=>{
   assert.equal(blocked.headers.get('access-control-allow-origin'),from);
   assert.ok(blocked.headers.get('retry-after'));
 });
+
+test('shot matching accepts descriptions, validates clip bounds and consumes the shared budget',async()=>{
+  const f=fixture(),id=crypto.randomUUID();
+  f.env.PB_PAID_DAILY_LIMIT='2';
+  const info={topic:'螺蛳粉',music:false,recut:false,match:true,
+    storyboard:[{action:'夹米粉',timing:'0–2s',audio:'原声'}],
+    clips:[{id,duration:3,moments:[],description:'夹起米粉',frame:'must not forward'}]};
+  let sent='';
+  const upstream=(end:number):typeof fetch=>async(_,opts)=>{
+    sent=String(opts?.body);
+    return model({segments:[{shotId:'1',assetId:id,start:0,end,caption:'Rice noodles'}]});
+  };
+  const r=await f.request('direct',info,upstream(2));
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).plan.segments[0].assetId,id);
+  assert.ok(sent.includes('夹起米粉')&&!sent.includes('must not forward'));
+  assert.equal((await f.request('direct',info,upstream(4))).status,502);
+  assert.equal((await f.request('direct',info,upstream(2))).status,429);
+});

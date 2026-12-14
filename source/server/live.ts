@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { matchAssets } from './studio-agent';
 import { direct } from './director';
 import { createHmac } from 'node:crypto';
 import { createAPI, type Env } from './api';
@@ -109,6 +110,8 @@ const pages = 'https://fengrensz2022-lang.github.io';
 const writePaths = ['/api/search','/api/analyze-trends','/api/creation','/api/direct'];
 const readPaths = ['/api/status','/api/media'];
 const directorInput = z.object({
+  match:z.boolean().optional(),
+  storyboard:z.array(z.object({timing:z.string().max(100),action:z.string().max(700),audio:z.string().max(500)})).max(8).optional(),
   topic:z.string().max(120),recut:z.boolean(),music:z.boolean(),script:z.string().max(2400).optional(),
   clips:z.array(z.object({
     id:z.string().uuid(),duration:z.number().min(0.6).max(600),
@@ -221,11 +224,13 @@ async function serve(req: Request, env: Settings, send: typeof fetch) {
     if (path==='/api/direct') {
       const parsed=directorInput.safeParse(body);
       if(!parsed.success) return json({error:'素材信息有误，请重新检测。'},400);
-      const {topic,recut,music,script,clips}=parsed.data;
+      const {topic,recut,music,script,clips,match,storyboard}=parsed.data;
       try {
-        const plan=await direct({id:'web',topic,recut,references:[]},
-          clips.map((c,i)=>({...c,size:1,name:String(i),type:'video/mp4'})),settings,
-          {ai:true,music,script,fetcher:outbound});
+        const creation={id:'web',topic,recut,references:[]};
+        const assets=clips.map((c,i)=>({...c,size:1,name:String(i),type:'video/mp4',analysis:c.description}));
+        const plan=match
+          ? await matchAssets(creation,assets,settings,outbound,storyboard)
+          : await direct(creation,assets,settings,{ai:true,music,script,fetcher:outbound});
         const data=JSON.stringify(plan);
         if([secret,aiKey,env.TAVILY_API_KEY].some(v=>v && data.includes(v))) throw offline();
         return json({plan});

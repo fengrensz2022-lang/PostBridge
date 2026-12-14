@@ -85,14 +85,15 @@ const matchSchema = z.object({
     .min(1)
     .max(12),
 });
-export async function matchAssets(c: Creation, assets: Asset[], env: Env) {
+export async function matchAssets(c: Creation, assets: Asset[], env: Env,
+  fetcher:typeof fetch=fetch, storyboard = c.trend?.storyboard || c.result?.filming.shots) {
   const grounded = assets.filter((a) => a.duration && a.analysis);
   if (!grounded.length) throw Error('请先填写素材描述，或完成真实抽帧识别');
   const d = (await modelJSON(
     env,
-    '只根据已提供的真实素材描述或已分析的采样帧匹配分镜。不要推断未观察的动作。JSON {"segments":[{"assetId":"真实id","shotId":"分镜id","start":0,"end":3,"caption":"短字幕"}]}。使用现有素材，在duration内选取，每段<=30秒，总长<=180秒。素材不足时仅匹配有依据的部分。',
-    { topic: c.topic, storyboard: c.trend?.storyboard || c.result?.filming.shots, assets: grounded },
-    matchSchema,
+    '只根据已提供的真实素材描述或已分析的采样帧匹配分镜。不要推断未观察的动作。JSON {"segments":[{"assetId":"真实id","shotId":"分镜id","start":0,"end":3,"caption":"纯英文短字幕"}]}。使用现有素材，在duration内选取，每段<=30秒，总长<=180秒。素材不足时仅匹配有依据的部分。',
+    { topic: c.topic, storyboard, assets: grounded },
+    matchSchema,fetcher,
   )) as z.infer<typeof matchSchema>;
   return validatePlan({ ...d, width: 1080, height: 1920, fps: 30 }, assets);
 }

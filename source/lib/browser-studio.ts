@@ -58,7 +58,7 @@ async function status(){
   return {renderer:typeof MediaRecorder!=='undefined' && !!HTMLCanvasElement.prototype.captureStream,
     ai:await aiCheck,vision:false,tiktok:false};
 }
-type Options={style?:string;music:boolean;script?:string;ai?:boolean;previewOnly?:boolean;voiceover?:EditPlan['voiceover']|null;silent?:boolean};
+type Options={match?:boolean;style?:string;music:boolean;script?:string;ai?:boolean;previewOnly?:boolean;voiceover?:EditPlan['voiceover']|null;silent?:boolean};
 async function selectPlan(c:Creation,options:Options,signal:AbortSignal) {
   const clips=(c.assets||[]).filter((a):a is Clip=>!!a.duration);
   if(!clips.length)throw Error('请先检测素材。');
@@ -68,9 +68,10 @@ async function selectPlan(c:Creation,options:Options,signal:AbortSignal) {
   else if(ai) {
     const response=await fetch(apiUrl('/api/direct'),{
       method:'POST',signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({topic:c.topic,recut:!!c.recut,script,music,
+      body:JSON.stringify({topic:c.topic,recut:!!c.recut,script,music,match:options.match,
+        storyboard:options.match?c.result?.filming.shots.map(({action,timing,audio})=>({action,timing,audio})):undefined,
         clips:clips.map(a=>({id:a.id,duration:a.duration,description:a.description?.slice(0,650),
-          moments:(a.moments||[]).slice().sort((l,r)=>r.score-l.score).slice(0,24).sort((l,r)=>l.t-r.t)}))})
+          moments:options.match?[]:(a.moments||[]).slice().sort((l,r)=>r.score-l.score).slice(0,24).sort((l,r)=>l.t-r.t)}))})
     });
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'模型编排失败，请关闭 AI 后重试。');
@@ -167,8 +168,17 @@ export async function browserStudio(path:string,options:RequestInit,signal:Abort
       const src=sample(a)?casePath('clips/'+a.name):await media(aid);
       const clip=await inspect({src,id:aid,title:a.name},0,!!c.recut,signal);
       Object.assign(a,{...clip,size:a.size,type:a.type,...(sample(a)?{frame:a.frame}:{})});
-    } else if(method==='PATCH')a.description=body.description;
+    } else if(method==='PATCH'){
+      a.description=body.description;
+      a.analysis=body.description?.trim();
+      a.analysisSource='manual';
+    }
     store(c);return a;
+  }
+  if(action==='match'){
+    c.plan=await selectPlan(c,{match:true,ai:true,style:'tiktok',music:false,voiceover:null},signal);
+    store(c);
+    return {plan:c.plan};
   }
   if(action==='one-click'||action==='render'){
     for(const a of c.assets) if(!sample(a))await media(a.id);
