@@ -1,0 +1,671 @@
+{
+  "clips": [
+    {
+      "name": "01.mp4",
+      "size": 2937665,
+      "duration": 10.2,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 1.833,
+          "score": 0.915,
+          "x": 0.509,
+          "y": 0.453,
+          "face": 0
+        },
+        {
+          "t": 2.833,
+          "score": 0.895,
+          "x": 0.465,
+          "y": 0.48,
+          "face": 0
+        },
+        {
+          "t": 6.5,
+          "score": 0.862,
+          "x": 0.508,
+          "y": 0.49,
+          "face": 0
+        },
+        {
+          "t": 0.833,
+          "score": 0.86,
+          "x": 0.478,
+          "y": 0.489,
+          "face": 0
+        },
+        {
+          "t": 7.5,
+          "score": 0.831,
+          "x": 0.499,
+          "y": 0.49,
+          "face": 0
+        },
+        {
+          "t": 3.833,
+          "score": 0.829,
+          "x": 0.462,
+          "y": 0.503,
+          "face": 0
+        }
+      ],
+      "description": "配料入碗"
+    },
+    {
+      "name": "02.mp4",
+      "size": 5902991,
+      "duration": 21.133333,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 3.5,
+          "score": 0.928,
+          "x": 0.551,
+          "y": 0.447,
+          "face": 0
+        },
+        {
+          "t": 4.5,
+          "score": 0.9,
+          "x": 0.515,
+          "y": 0.44,
+          "face": 0
+        },
+        {
+          "t": 5.5,
+          "score": 0.873,
+          "x": 0.503,
+          "y": 0.448,
+          "face": 0
+        },
+        {
+          "t": 20.833,
+          "score": 0.86,
+          "x": 0.476,
+          "y": 0.429,
+          "face": 0
+        },
+        {
+          "t": 12.5,
+          "score": 0.842,
+          "x": 0.448,
+          "y": 0.436,
+          "face": 0
+        },
+        {
+          "t": 0.5,
+          "score": 0.837,
+          "x": 0.468,
+          "y": 0.508,
+          "face": 0
+        }
+      ],
+      "description": "红油汤底与浇汤"
+    },
+    {
+      "name": "03.mp4",
+      "size": 1250462,
+      "duration": 4.266667,
+      "width": 1280,
+      "height": 720,
+      "moments": [
+        {
+          "t": 4.167,
+          "score": 0.976,
+          "x": 0.508,
+          "y": 0.509,
+          "face": 0
+        },
+        {
+          "t": 0.833,
+          "score": 0.972,
+          "x": 0.485,
+          "y": 0.47,
+          "face": 0
+        },
+        {
+          "t": 2.5,
+          "score": 0.948,
+          "x": 0.482,
+          "y": 0.515,
+          "face": 0
+        }
+      ],
+      "description": "螺蛳粉碗面特写"
+    },
+    {
+      "name": "04.mp4",
+      "size": 3926417,
+      "duration": 13.8,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 1.5,
+          "score": 0.905,
+          "x": 0.473,
+          "y": 0.545,
+          "face": 0
+        },
+        {
+          "t": 9.833,
+          "score": 0.892,
+          "x": 0.484,
+          "y": 0.533,
+          "face": 0
+        },
+        {
+          "t": 2.5,
+          "score": 0.881,
+          "x": 0.49,
+          "y": 0.518,
+          "face": 0
+        },
+        {
+          "t": 3.5,
+          "score": 0.878,
+          "x": 0.475,
+          "y": 0.533,
+          "face": 0
+        },
+        {
+          "t": 13.167,
+          "score": 0.874,
+          "x": 0.492,
+          "y": 0.49,
+          "face": 0
+        },
+        {
+          "t": 4.5,
+          "score": 0.87,
+          "x": 0.478,
+          "y": 0.52,
+          "face": 0
+        }
+      ],
+      "description": "筷子夹起配菜"
+    },
+    {
+      "name": "05.mp4",
+      "size": 1921986,
+      "duration": 6.5,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 0.833,
+          "score": 0.855,
+          "x": 0.474,
+          "y": 0.516,
+          "face": 0
+        },
+        {
+          "t": 2.167,
+          "score": 0.851,
+          "x": 0.483,
+          "y": 0.461,
+          "face": 0
+        },
+        {
+          "t": 4.167,
+          "score": 0.832,
+          "x": 0.484,
+          "y": 0.494,
+          "face": 0
+        },
+        {
+          "t": 5.833,
+          "score": 0.832,
+          "x": 0.475,
+          "y": 0.507,
+          "face": 0
+        },
+        {
+          "t": 3.167,
+          "score": 0.621,
+          "x": 0.499,
+          "y": 0.489,
+          "face": 0
+        }
+      ],
+      "description": "搅拌米粉"
+    },
+    {
+      "name": "06.mp4",
+      "size": 4218618,
+      "duration": 14.766667,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 12.167,
+          "score": 0.812,
+          "x": 0.531,
+          "y": 0.543,
+          "face": 0
+        },
+        {
+          "t": 10.833,
+          "score": 0.791,
+          "x": 0.519,
+          "y": 0.565,
+          "face": 0
+        },
+        {
+          "t": 9.5,
+          "score": 0.776,
+          "x": 0.515,
+          "y": 0.533,
+          "face": 0
+        },
+        {
+          "t": 13.833,
+          "score": 0.772,
+          "x": 0.55,
+          "y": 0.558,
+          "face": 0
+        },
+        {
+          "t": 2.5,
+          "score": 0.75,
+          "x": 0.631,
+          "y": 0.467,
+          "face": 0
+        },
+        {
+          "t": 3.5,
+          "score": 0.729,
+          "x": 0.626,
+          "y": 0.482,
+          "face": 0
+        }
+      ],
+      "description": "试吃前举起米粉"
+    },
+    {
+      "name": "07.mp4",
+      "size": 1645062,
+      "duration": 5.533333,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 4.167,
+          "score": 0.914,
+          "x": 0.481,
+          "y": 0.514,
+          "face": 0
+        },
+        {
+          "t": 5.5,
+          "score": 0.907,
+          "x": 0.463,
+          "y": 0.497,
+          "face": 0
+        },
+        {
+          "t": 0.833,
+          "score": 0.902,
+          "x": 0.488,
+          "y": 0.541,
+          "face": 0
+        },
+        {
+          "t": 2.167,
+          "score": 0.899,
+          "x": 0.475,
+          "y": 0.592,
+          "face": 0
+        },
+        {
+          "t": 3.167,
+          "score": 0.89,
+          "x": 0.485,
+          "y": 0.569,
+          "face": 0
+        }
+      ],
+      "description": "开场：筷子挑起米粉"
+    },
+    {
+      "name": "08.mp4",
+      "size": 3338832,
+      "duration": 11.666667,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 4.5,
+          "score": 0.744,
+          "x": 0.554,
+          "y": 0.513,
+          "face": 0
+        },
+        {
+          "t": 7.167,
+          "score": 0.711,
+          "x": 0.564,
+          "y": 0.579,
+          "face": 0
+        },
+        {
+          "t": 8.833,
+          "score": 0.706,
+          "x": 0.652,
+          "y": 0.415,
+          "face": 0
+        },
+        {
+          "t": 3.5,
+          "score": 0.705,
+          "x": 0.575,
+          "y": 0.508,
+          "face": 0
+        },
+        {
+          "t": 5.5,
+          "score": 0.643,
+          "x": 0.587,
+          "y": 0.555,
+          "face": 0
+        },
+        {
+          "t": 0.5,
+          "score": 0.598,
+          "x": 0.528,
+          "y": 0.458,
+          "face": 0
+        }
+      ],
+      "description": "结尾：嗦粉后眼镜起雾"
+    },
+    {
+      "name": "09.mp4",
+      "size": 3921890,
+      "duration": 13.8,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 3.5,
+          "score": 0.947,
+          "x": 0.504,
+          "y": 0.528,
+          "face": 0
+        },
+        {
+          "t": 4.833,
+          "score": 0.943,
+          "x": 0.494,
+          "y": 0.513,
+          "face": 0
+        },
+        {
+          "t": 0.833,
+          "score": 0.94,
+          "x": 0.492,
+          "y": 0.475,
+          "face": 0
+        },
+        {
+          "t": 6.167,
+          "score": 0.904,
+          "x": 0.501,
+          "y": 0.513,
+          "face": 0
+        },
+        {
+          "t": 7.167,
+          "score": 0.904,
+          "x": 0.493,
+          "y": 0.49,
+          "face": 0
+        },
+        {
+          "t": 1.833,
+          "score": 0.872,
+          "x": 0.508,
+          "y": 0.475,
+          "face": 0
+        }
+      ],
+      "description": "汤汁与腐竹特写"
+    },
+    {
+      "name": "10.mp4",
+      "size": 3057568,
+      "duration": 10.6,
+      "width": 720,
+      "height": 1280,
+      "moments": [
+        {
+          "t": 3.167,
+          "score": 0.839,
+          "x": 0.55,
+          "y": 0.555,
+          "face": 0
+        },
+        {
+          "t": 5.5,
+          "score": 0.83,
+          "x": 0.579,
+          "y": 0.546,
+          "face": 0
+        },
+        {
+          "t": 2.167,
+          "score": 0.813,
+          "x": 0.563,
+          "y": 0.553,
+          "face": 0
+        },
+        {
+          "t": 1.167,
+          "score": 0.813,
+          "x": 0.551,
+          "y": 0.538,
+          "face": 0
+        },
+        {
+          "t": 6.5,
+          "score": 0.812,
+          "x": 0.533,
+          "y": 0.576,
+          "face": 0
+        },
+        {
+          "t": 4.167,
+          "score": 0.787,
+          "x": 0.581,
+          "y": 0.586,
+          "face": 0
+        }
+      ],
+      "description": "餐桌另一侧的米粉"
+    }
+  ],
+  "plan": {
+    "style": "tiktok",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "music": true,
+    "segments": [
+      {
+        "assetId": "07.mp4",
+        "shotId": "shot-1",
+        "start": 0.48,
+        "end": 2.13,
+        "speed": 1.65,
+        "zoom": 1.17,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "hook",
+        "caption": "I thought the chili"
+      },
+      {
+        "assetId": "02.mp4",
+        "shotId": "shot-2",
+        "start": 3.18,
+        "end": 4.18,
+        "speed": 1,
+        "zoom": 1.72,
+        "x": 0.5,
+        "y": 0.405,
+        "role": "detail",
+        "caption": "would take me out."
+      },
+      {
+        "assetId": "03.mp4",
+        "shotId": "shot-3",
+        "start": 0.4,
+        "end": 1.9,
+        "speed": 1.5,
+        "zoom": 1,
+        "x": 0.498,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "Rice noodles"
+      },
+      {
+        "assetId": "04.mp4",
+        "shotId": "shot-4",
+        "start": 2.75,
+        "end": 4.55,
+        "speed": 1.8,
+        "zoom": 1.02,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "in snail broth."
+      },
+      {
+        "assetId": "01.mp4",
+        "shotId": "shot-5",
+        "start": 4.68,
+        "end": 6.51667,
+        "speed": 1.45,
+        "zoom": 1.12,
+        "x": 0.52,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "Pickles first."
+      },
+      {
+        "assetId": "02.mp4",
+        "shotId": "shot-6",
+        "start": 4.38,
+        "end": 5.37733,
+        "speed": 1.36,
+        "zoom": 1.55,
+        "x": 0.521,
+        "y": 0.405,
+        "role": "detail",
+        "caption": "A ladle"
+      },
+      {
+        "assetId": "02.mp4",
+        "shotId": "shot-7",
+        "start": 7.92,
+        "end": 9.975,
+        "speed": 1.37,
+        "zoom": 1.92,
+        "x": 0.51,
+        "y": 0.261,
+        "role": "detail",
+        "caption": "of that red broth."
+      },
+      {
+        "assetId": "05.mp4",
+        "shotId": "shot-8",
+        "start": 2.12,
+        "end": 3.34,
+        "speed": 1.22,
+        "zoom": 1.17,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "detail",
+        "caption": "The best part?"
+      },
+      {
+        "assetId": "09.mp4",
+        "shotId": "shot-9",
+        "start": 9.31,
+        "end": 12.13,
+        "speed": 1.41,
+        "zoom": 1.23,
+        "x": 0.51,
+        "y": 0.51,
+        "role": "detail",
+        "caption": "The tofu skin soaks it all up."
+      },
+      {
+        "assetId": "06.mp4",
+        "shotId": "shot-10",
+        "start": 9.95,
+        "end": 11.525,
+        "speed": 1.05,
+        "zoom": 1.05,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "detail",
+        "caption": "One slurp later..."
+      },
+      {
+        "assetId": "08.mp4",
+        "shotId": "shot-11",
+        "start": 3.28,
+        "end": 7.8175,
+        "speed": 1.815,
+        "zoom": 1,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "live",
+        "caption": ""
+      },
+      {
+        "assetId": "08.mp4",
+        "shotId": "shot-12",
+        "start": 7.83,
+        "end": 8.83,
+        "speed": 1,
+        "zoom": 1,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "reaction",
+        "caption": "I was fine."
+      },
+      {
+        "assetId": "08.mp4",
+        "shotId": "shot-13",
+        "start": 8.83,
+        "end": 10.06333,
+        "speed": 1,
+        "zoom": 1.08,
+        "x": 0.5,
+        "y": 0.475,
+        "role": "reaction",
+        "caption": "My glasses?"
+      },
+      {
+        "assetId": "08.mp4",
+        "shotId": "shot-14",
+        "start": 10.064,
+        "end": 11.33067,
+        "speed": 1,
+        "zoom": 1.42,
+        "x": 0.494,
+        "y": 0.355,
+        "role": "reaction",
+        "caption": "Not so much."
+      }
+    ],
+    "voiceover": {
+      "voice": "kokoro:af_heart",
+      "text": "I thought the chili would take me out. Rice noodles in snail broth. Pickles first. A ladle of that red broth. The best part? The tofu skin soaks it all up. One slurp later... I was fine. My glasses? Not so much.",
+      "rate": "+0%"
+    }
+  }
+}

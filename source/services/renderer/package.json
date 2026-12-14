@@ -1,0 +1,1 @@
+{"name":"postbridge-renderer","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node worker.mjs","doctor":"clip doctor --json"},"dependencies":{"@makemyclip/editor":"0.7.1","zod":"^4.1.0"}}

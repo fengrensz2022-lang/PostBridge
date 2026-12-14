@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {pool,searchTikTok,resolvePost} from '../server/tiktok';import {MemoryCache} from '../server/cache';import {cleanText} from '../server/filter';
+test('并发池不超过四个请求',async()=>{let active=0,peak=0;await pool(Array(15).fill(0),4,async()=>{peak=Math.max(peak,++active);await new Promise(r=>setTimeout(r,2));active--;});assert.equal(peak,4);});
+test('缺少标题与元数据不会删除真实来源链接；重复视频 ID 合并',async()=>{const d=await searchTikTok('未知美食',[],{cache:new MemoryCache(),fetcher:(async()=>new Response('',{status:404})) as typeof fetch,query:async()=>({cached:false,raw:[{url:'https://tiktok.com/@test/video/123456789',content:''},{url:'https://tiktok.com/@other/video/123456789',title:'duplicate'}]})});assert.equal(d.posts.length,1);assert.equal(d.posts[0].title,'');assert.equal(d.diagnostics.duplicates,1);});
+test('短链仅跟随允许域名，不请求跨域跳转',async()=>{let calls=0;const f=(async()=>{calls++;return new Response('',{status:302,headers:{location:'https://evil.test/private'}});}) as typeof fetch;assert.equal(await resolvePost('https://vm.tiktok.com/test',f,new MemoryCache()),null);assert.equal(calls,1);});
+test('摘要截断不会切断 emoji 的 Unicode 字符',()=>{assert.equal(cleanText('a🌶b',2),'a🌶');});

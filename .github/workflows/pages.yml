@@ -1,0 +1,54 @@
+name: PostBridge Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node scripts/check-public.mjs
+      - run: npm ci
+        working-directory: source
+      - run: npm run typecheck && npm test
+        working-directory: source
+      - name: Export static portfolio
+        working-directory: source
+        env:
+          PB_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build:demo
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: source/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

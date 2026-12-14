@@ -1,0 +1,9 @@
+{
+ "$schema":"./node_modules/wrangler/config-schema.json",
+ "name":"postbridge-live","main":"../server/cloudflare.ts",
+ "compatibility_date":"2026-06-01","compatibility_flags":["nodejs_compat"],"workers_dev":true,
+ "assets":{"directory":"../out","binding":"ASSETS","html_handling":"force-trailing-slash","run_worker_first":["/api/*"]},
+ "d1_databases":[{"binding":"DB","database_name":"postbridge-portfolio","database_id":"00000000-0000-0000-0000-000000000000","migrations_dir":"./migrations"}],
+ "vars":{"AI_BASE_URL":"https://api.deepseek.com","AI_MODEL":"deepseek-flash","PB_PER_MINUTE":"8","PB_SESSION_LIMIT":"20","PB_PAID_DAILY_LIMIT":"40","PB_GLOBAL_DAILY_LIMIT":"1000"},
+ "triggers":{"crons":["17 3 * * *"]}
+}

@@ -1,0 +1,21 @@
+{
+ "topic":"螺蛳粉","collectedAt":"2026-12-14T00:52:00+08:00",
+ "scope":"公开索引摘录时间，精度到分钟。原站抓取时间不一，K 表示舍入值。保留标题节选与中文摘要。播放量不代表实时数据。",
+ "posts":[
+ {"username":"soloramentokyo","id":"7627490285030821137","views":"151.7K","title":"5-Minute Midnight Luosifen!","summary":"把酸辣螺蛳粉放进深夜加餐场景，用五分钟的时间承诺开场。","source":"https://urlebird.com/video/5-minute-midnight-luosifen-insanely-fast-addictive-sour-spicy-n-7627490285030821137/"},
+ {"username":"street.food.1610","id":"7611888532205915414","views":"361.3K","title":"Extra spicy stir-fried luosifen from Liuzhou","summary":"柳州炒螺蛳粉文案强调辣度，列举螺肉、酸笋和青菜。","source":"https://urlebird.com/video/extra-spicy-stir-fried-luosifen-from-liuzhou-rice-noodles-tosse-7611888532205915414/"},
+ {"username":"banlichazi","id":"7709524892806303006","views":"229K","title":"Making Luosifen from Scratch with Fresh Bamboo Shoots and River Snails","summary":"从鲜笋与田螺讲起，介绍从头制作螺蛳粉的过程。","source":"https://ttanon.com/@banlichazi/video/7709524892806303006"}],
+ "analysis":{
+ "verdict":"三个标题分别讲辣度、原料和时间。我们的实拍最强的是眼镜起雾的反应，所以先用辣度设问，再让热气给出意外答案。",
+ "patterns":[
+ ["hook","先给出具体预期","一个标题承诺五分钟，另一个强调特辣。可以用第一口能否扛住辣度开场。",[0,1]],
+ ["visual","把原料清单变成动作","两条文案都提到笋。建议用自己的配料入碗、舀汤、腐竹吸汤三个近景交代口感，未核验原帖镜头。",[1,2]],
+ ["audio","用味觉词引出声音","两条文案写到了辣。建议在第一口暂停旁白，留下嗦粉声。这里只统计味觉词，未分析原声。",[0,1]],
+ ["culture","给菜名一个熟悉的入口","三条标题都保留 Luosifen。用 rice noodles in snail broth 补充解释，再讲自己的试吃体验。",[0,1,2]]],
+ "formulas":[
+ {"tag":"反差","title":"输给热气的眼镜","whyItWorks":"观众以为挑战的是辣椒，结尾才看见起雾的眼镜。","duration":"18s","hookEn":"I thought the chili would take me out.","hookZh":"我以为自己会输给辣椒。","shotChecklist":["挑粉接红油","浇汤，拍腐竹吸汤","嗦粉后停在起雾的眼镜上"],"ctaHint":"Chili or steam — which gets you first?"},
+ {"tag":"口感","title":"最抢戏的是腐竹","whyItWorks":"用腐竹吸满汤汁的细节解释口感，让没吃过的人也有具体想象。","duration":"18s","hookEn":"Forget the noodles for a second. Look at this.","hookZh":"先别看粉，看这块腐竹。","shotChecklist":["腐竹特写","浇汤到碗里","夹起浸透的腐竹"],"ctaHint":"Which topping would you steal?"},
+ {"tag":"场景","title":"深夜想吃的一碗粉","whyItWorks":"用熟悉的夜宵选择引入陌生菜名，不承诺实拍没有展示的制作时长。","duration":"18s","hookEn":"What would you order at midnight?","hookZh":"半夜饿了，你会点什么？","shotChecklist":["整碗米粉","拌匀配料","挑起米粉再试吃"],"ctaHint":"What’s your midnight order?"}]},
+ "insights":[["audience","第一次听到 Luosifen 的人可能难以想象这道菜。","先给出一个可见的反应，再补菜名。"],["difference","只用 spicy 描述这碗粉会漏掉口感。","给腐竹吸汤留一个特写。"],["concepts","Snail noodles 容易让人误解粉本身的原料。","用 rice noodles in snail broth 区分米粉和汤底。"],["barriers","开头堆叠地名和食材名会压缩动作时间。","每次只解释一个食材。"],["choices","旁白说满全程会盖住真实的第一口。","停下旁白，留出现场声。"],["identity","直接用 ramen 替代菜名会丢掉地方特色。","标题保留 Luosifen，正文补充柳州与米粉。"]],
+ "copy":{"title":{"target":"Luosifen vs. my glasses","zh":"螺蛳粉和我的眼镜，谁赢了？"},"caption":{"target":"A bowl of Liuzhou rice noodles, and suddenly I need windshield wipers. Chili or steam — which gets you first?","zh":"一碗柳州螺蛳粉，眼镜都需要雨刷了。你怕辣还是怕热？"},"hashtags":["#Luosifen","#ChineseFood","#RiceNoodles","#FoodTok"]}
+}

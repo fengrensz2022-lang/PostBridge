@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "df4f204a-4864-506e-bb1b-d987ea803012",
+      "name": "01.mp4",
+      "size": 2937665
+    },
+    {
+      "id": "e94c653b-5064-5725-bf08-cb305e90ec61",
+      "name": "02.mp4",
+      "size": 5902991
+    },
+    {
+      "id": "79e888fd-fd9c-5961-bb1f-40131b0a5195",
+      "name": "03.mp4",
+      "size": 1250462
+    },
+    {
+      "id": "0b0c893d-372a-5331-ab8f-486700939483",
+      "name": "04.mp4",
+      "size": 3926417
+    },
+    {
+      "id": "7e07024e-2a5e-5349-a9fd-f86c09e5faae",
+      "name": "05.mp4",
+      "size": 1921986
+    },
+    {
+      "id": "4edb50de-5482-59c3-8b6d-996b3b42bd8f",
+      "name": "06.mp4",
+      "size": 4218618
+    },
+    {
+      "id": "8c72ced8-9fc4-5a8b-97b7-84f69ed9c0d7",
+      "name": "07.mp4",
+      "size": 1645062
+    },
+    {
+      "id": "4dfcd99d-da05-597e-8bdf-89cbc3c8681e",
+      "name": "08.mp4",
+      "size": 3338832
+    },
+    {
+      "id": "ac5c4030-66ce-5186-b967-b2bec9c9973e",
+      "name": "09.mp4",
+      "size": 3921890
+    }
+  ],
+  "plan": {
+    "style": "tiktok",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "music": true,
+    "segments": [
+      {
+        "assetId": "8c72ced8-9fc4-5a8b-97b7-84f69ed9c0d7",
+        "shotId": "shot-1",
+        "start": 0.48,
+        "end": 2.13,
+        "speed": 1.65,
+        "zoom": 1.17,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "hook",
+        "caption": "I thought the chili"
+      },
+      {
+        "assetId": "e94c653b-5064-5725-bf08-cb305e90ec61",
+        "shotId": "shot-2",
+        "start": 3.18,
+        "end": 4.18,
+        "speed": 1,
+        "zoom": 1.72,
+        "x": 0.5,
+        "y": 0.405,
+        "role": "detail",
+        "caption": "would take me out."
+      },
+      {
+        "assetId": "79e888fd-fd9c-5961-bb1f-40131b0a5195",
+        "shotId": "shot-3",
+        "start": 0.4,
+        "end": 1.9,
+        "speed": 1.5,
+        "zoom": 1,
+        "x": 0.498,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "Rice noodles"
+      },
+      {
+        "assetId": "0b0c893d-372a-5331-ab8f-486700939483",
+        "shotId": "shot-4",
+        "start": 2.75,
+        "end": 4.55,
+        "speed": 1.8,
+        "zoom": 1.02,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "in snail broth."
+      },
+      {
+        "assetId": "df4f204a-4864-506e-bb1b-d987ea803012",
+        "shotId": "shot-5",
+        "start": 4.68,
+        "end": 6.51667,
+        "speed": 1.45,
+        "zoom": 1.12,
+        "x": 0.52,
+        "y": 0.5,
+        "role": "detail",
+        "caption": "Pickles first."
+      },
+      {
+        "assetId": "e94c653b-5064-5725-bf08-cb305e90ec61",
+        "shotId": "shot-6",
+        "start": 4.38,
+        "end": 5.37733,
+        "speed": 1.36,
+        "zoom": 1.55,
+        "x": 0.521,
+        "y": 0.405,
+        "role": "detail",
+        "caption": "A ladle"
+      },
+      {
+        "assetId": "e94c653b-5064-5725-bf08-cb305e90ec61",
+        "shotId": "shot-7",
+        "start": 7.92,
+        "end": 9.975,
+        "speed": 1.37,
+        "zoom": 1.92,
+        "x": 0.51,
+        "y": 0.261,
+        "role": "detail",
+        "caption": "of that red broth."
+      },
+      {
+        "assetId": "7e07024e-2a5e-5349-a9fd-f86c09e5faae",
+        "shotId": "shot-8",
+        "start": 2.12,
+        "end": 3.34,
+        "speed": 1.22,
+        "zoom": 1.17,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "detail",
+        "caption": "The best part?"
+      },
+      {
+        "assetId": "ac5c4030-66ce-5186-b967-b2bec9c9973e",
+        "shotId": "shot-9",
+        "start": 9.31,
+        "end": 12.13,
+        "speed": 1.41,
+        "zoom": 1.23,
+        "x": 0.51,
+        "y": 0.51,
+        "role": "detail",
+        "caption": "The tofu skin soaks it all up."
+      },
+      {
+        "assetId": "4edb50de-5482-59c3-8b6d-996b3b42bd8f",
+        "shotId": "shot-10",
+        "start": 9.95,
+        "end": 11.525,
+        "speed": 1.05,
+        "zoom": 1.05,
+        "x": 0.5,
+        "y": 0.52,
+        "role": "detail",
+        "caption": "One slurp later..."
+      },
+      {
+        "assetId": "4dfcd99d-da05-597e-8bdf-89cbc3c8681e",
+        "shotId": "shot-11",
+        "start": 3.28,
+        "end": 7.8175,
+        "speed": 1.815,
+        "zoom": 1,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "live",
+        "caption": ""
+      },
+      {
+        "assetId": "4dfcd99d-da05-597e-8bdf-89cbc3c8681e",
+        "shotId": "shot-12",
+        "start": 7.83,
+        "end": 8.83,
+        "speed": 1,
+        "zoom": 1,
+        "x": 0.5,
+        "y": 0.5,
+        "role": "reaction",
+        "caption": "I was fine."
+      },
+      {
+        "assetId": "4dfcd99d-da05-597e-8bdf-89cbc3c8681e",
+        "shotId": "shot-13",
+        "start": 8.83,
+        "end": 10.06333,
+        "speed": 1,
+        "zoom": 1.08,
+        "x": 0.5,
+        "y": 0.475,
+        "role": "reaction",
+        "caption": "My glasses?"
+      },
+      {
+        "assetId": "4dfcd99d-da05-597e-8bdf-89cbc3c8681e",
+        "shotId": "shot-14",
+        "start": 10.064,
+        "end": 11.33067,
+        "speed": 1,
+        "zoom": 1.42,
+        "x": 0.494,
+        "y": 0.355,
+        "role": "reaction",
+        "caption": "Not so much."
+      }
+    ],
+    "voiceover": {
+      "voice": "kokoro:af_heart",
+      "text": "I thought the chili would take me out. Rice noodles in snail broth. Pickles first. A ladle of that red broth. The best part? The tofu skin soaks it all up. One slurp later... I was fine. My glasses? Not so much.",
+      "rate": "+0%"
+    }
+  }
+}
