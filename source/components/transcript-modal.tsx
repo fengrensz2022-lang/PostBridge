@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { showcase } from '../lib/mode';
 import { X, Headphones, Loader2, Sparkles, Copy, Check, ArrowRight, Terminal } from 'lucide-react';
 import { Button } from './ui';
 import { apiSettingsHeaders } from 'pb-settings';
@@ -58,6 +59,11 @@ export default function TranscriptModal({
     setLoading(true);
     setData(null);
     setErr(null);
+    if(showcase) {
+      setLoading(false);
+      setErr({ok:false,message:'原帖音频转写需要本地 V45 的 yt-dlp 和 Whisper。网页版可按原帖标题和简介拆解。'});
+      return;
+    }
     fetch('/api/transcribe-hook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },

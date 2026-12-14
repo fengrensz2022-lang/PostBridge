@@ -1,4 +1,3 @@
-import {LiveGate} from '../components/live-gate';
 import type { Metadata } from 'next';
 import './globals.css';
 export const metadata: Metadata = {
@@ -8,7 +7,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body><LiveGate>{children}</LiveGate></body>
+      <body>{children}</body>
     </html>
   );
 }

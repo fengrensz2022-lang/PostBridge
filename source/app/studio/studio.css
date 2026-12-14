@@ -708,20 +708,3 @@ body .pb-studio:has(.studio-grid) {min-height:0;padding:0 2vw 20px}
   .studio-oneclick-card .luosifen-demo strong { margin: 0; justify-content: center; }
 }
 .portfolio {padding:0 3vw 36px;max-width:1660px;margin:auto}
-.case-video {background:#191919;display:grid;place-items:center}
-.case-video video {height:clamp(295px,52vh,660px);max-width:100%;aspect-ratio:9/16;object-fit:contain}
-.case-timeline {display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.case-list {display:grid;gap:4px;max-height:365px;overflow-y:auto}
-.case-list button,.case-timeline button {border:1px solid var(--line);min-height:38px;font-weight:600}
-.case-list button{text-align:left;padding:6px}
-.portfolio [aria-pressed=true]{background:var(--blue);color:white}
-.portfolio .studio-output-link{display:flex;gap:8px;align-items:center;justify-content:center}
-.portfolio p,.portfolio summary{line-height:1.7;overflow-wrap:anywhere}
-.portfolio label input,.portfolio label textarea{padding:10px;width:100%;border:1px solid var(--ink);background:white}
-.portfolio .load-sample{background:var(--lime);border:2px solid var(--ink);font-weight:800;display:flex;justify-content:center;align-items:center;gap:8px;padding:13px 6px;font-size:16px}
-.portfolio .load-sample:hover{background:var(--blue);color:white}
-.portfolio .source-preview{background:var(--ink);width:100%;height:230px;object-fit:contain}
-.portfolio .clip-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,29px);gap:2px}
-.portfolio .clip-row button{overflow-wrap:anywhere}
-.portfolio .clip-row button:hover:not(:disabled){border-color:var(--blue)}
-.portfolio .studio-body b{overflow-wrap:anywhere}

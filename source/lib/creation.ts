@@ -23,7 +23,27 @@ export const targetCountries = [
 export const partialActions = ['hook', 'narration', 'caption', 'humanize'] as const;
 export type PartialAction = (typeof partialActions)[number];
 export const writingStyles = ['文化科普', '轻松幽默', '生活叙事', '测评推荐'] as const;
+export const creationModes = {
+  subtitles: '无口播 + 英文字幕',
+  chinese: '中文口播 + 英文字幕',
+  english: 'AI 英文配音',
+  asmr: '纯视觉 / ASMR',
+} as const;
+export type CreationMode = keyof typeof creationModes;
+export const modeGuides: Record<CreationMode,string> = {
+  subtitles: '靠动作讲清因果。保留现场声，英文字幕跟动作出现，每屏只解释一件事。',
+  chinese: '用中文讲自己的判断，英文字幕传达意思。保留说话间隙，让关键动作有声音。',
+  english: '先锁画面，再按镜头时长写英文配音短句。给第一口留白，导出配音表供合成。',
+  asmr: '不用字幕和人声。分轨录环境底声、近场动作和收尾余响，按声音的起落切镜。',
+};
+export type PlanShot = {
+  timing: string; action: string; audio: string;
+  label?: string; purpose?: string;
+  scale?: string; camera?: string; transition?: string; rationale?: string;
+  subtitle?: string; voice?: string; sourceId?: string; sourceQuote?: string;
+};
 export type Brief = {
+  creationMode?: CreationMode;
   language: keyof typeof targetLanguages;
   audience: string;
   country?: string;
@@ -56,10 +76,11 @@ export const insightLabels: Record<(typeof insightTopics)[number], string> = {
   identity: '保留中国饮食文化特色',
 };
 export type CreationResult = {
+  creationMode?: CreationMode;
   filming: {
     theme: string;
     hook: Bilingual;
-    shots: { timing: string; action: string; audio: string }[];
+    shots: PlanShot[];
     pacing: string;
   };
   copy: { title: Bilingual; narration: Bilingual; caption: Bilingual; hashtags: string[] };
@@ -115,6 +136,8 @@ export function parseCreationRequest(raw: unknown): CreationRequest {
     !writingStyles.includes(raw.style as Brief['style'])
   )
     throw new CreationError(400, '请选择有效的目标语言和写作风格。');
+  if (raw.creationMode !== undefined && !Object.hasOwn(creationModes, String(raw.creationMode)))
+    throw new CreationError(400, '请选择有效创作模式。');
   const refs = raw.references ?? [];
   if (!Array.isArray(refs) || refs.length > 3) throw new CreationError(400, '最多使用 3 条参考内容。');
   const identities = new Set<string>();
@@ -136,6 +159,7 @@ export function parseCreationRequest(raw: unknown): CreationRequest {
   const originalScript = raw.originalScript !== undefined ? text(raw.originalScript, 4000, false) : '';
   const selectedAngle = raw.selectedAngle !== undefined ? text(raw.selectedAngle, 150, false) : '';
   return {
+    ...(raw.creationMode ? { creationMode: raw.creationMode as CreationMode } : {}),
     topic: text(raw.topic ?? '', 120, false),
     country: raw.country as string | undefined,
     language: raw.language as Brief['language'],
@@ -214,19 +238,36 @@ export function parseCreationResult(
   const root = obj(value),
     f = obj(root.filming),
     c = obj(root.copy);
+  const mode = typeof root.creationMode === 'string' && Object.hasOwn(creationModes,root.creationMode)
+    ? root.creationMode as CreationMode : undefined;
   const filming = {
     theme: str(f.theme, 400),
     hook: pair(f.hook),
-    shots: list(f.shots, 3, 8, true).map((s) => {
+    shots: list(f.shots, 3, 8, true).map((s): PlanShot => {
       const shot = obj(s);
-      return { timing: str(shot.timing, 100), action: str(shot.action, 700), audio: str(shot.audio, 500) };
+      const detail: PlanShot = { timing: str(shot.timing, 100), action: str(shot.action, 700), audio: str(shot.audio, 500) };
+      for (const key of ['label','purpose','scale','camera','transition','rationale','subtitle','voice'] as const) {
+        if (typeof shot[key] === 'string') detail[key] = shot[key].trim().slice(0,500);
+      }
+      if (mode === 'asmr' || mode === 'subtitles') delete detail.voice;
+      if (mode === 'asmr' || mode === 'english') delete detail.subtitle;
+      const ref = references.find(r => r.id === shot.sourceId);
+      if (ref && typeof shot.sourceQuote === 'string' && shot.sourceQuote.trim() &&
+          (ref.title.includes(shot.sourceQuote) || ref.summary.includes(shot.sourceQuote))) {
+        detail.sourceId = ref.id;
+        detail.sourceQuote = shot.sourceQuote.slice(0,100);
+      }
+      return detail;
     }),
     pacing: str(f.pacing, 800),
   };
   const rawTags = typeof c.hashtags === 'string' ? c.hashtags.split(/\s+/).filter(Boolean) : c.hashtags;
   const copy = {
     title: pair(c.title),
-    narration: pair(c.narration),
+    narration: mode ? {
+      target: mode==='english' ? filming.shots.map(s=>s.voice).filter(Boolean).join(' ') : '',
+      zh: mode==='chinese' ? filming.shots.map(s=>s.voice).filter(Boolean).join('') : '',
+    } : pair(c.narration),
     caption: pair(c.caption),
     hashtags: list(rawTags, allowIncompleteDraft ? 0 : 2, 8, true).map((h) => str(h, 100)),
   };
@@ -315,6 +356,7 @@ export function parseCreationResult(
     if (parsed.length) culturalGlossary = parsed;
   }
   return {
+    ...(mode ? {creationMode: mode} : {}),
     filming,
     copy,
     ...(hookAlternatives ? { hookAlternatives } : {}),
@@ -325,13 +367,15 @@ export function parseCreationResult(
 }
 export function filmingText(result: CreationResult): string {
   const f = result.filming;
-  return `${f.theme}\n\n开头钩子\n${f.hook.target}\n${f.hook.zh}\n\n建议拍摄镜头\n${f.shots.map((s) => `${s.timing}｜${s.action}\n声音：${s.audio}`).join('\n\n')}\n\n叙事节奏\n${f.pacing}`;
+  return [f.theme, result.creationMode && creationModes[result.creationMode], '开场', f.hook.zh,
+    result.creationMode !== 'asmr' && f.hook.target, '建议拍摄镜头',
+    ...f.shots.map(s => [s.timing, s.scale, s.camera, s.action, s.audio, s.transition, s.rationale, s.sourceQuote, s.subtitle, s.voice].filter(Boolean).join(' ｜ ')), f.pacing].filter(Boolean).join('\n\n');
 }
 export function copyText(result: CreationResult): string {
   return (
     (['title', 'narration', 'caption'] as const)
       .map(
-        (key, i) =>
+        (key, i) => key === 'narration' && result.creationMode ? '' :
           `${['发布标题', '简短口播', 'TikTok Caption'][i]}\n${result.copy[key].target}\n中文：${result.copy[key].zh}`,
       )
       .join('\n\n') +
@@ -360,7 +404,16 @@ export function mergePartial(
   value: Bilingual,
 ): CreationResult {
   const next = structuredClone(result);
-  if (action === 'hook') next.filming.hook = value;
+  if (action === 'hook') {
+    next.filming.hook = value;
+    const first=next.filming.shots[0];
+    if (next.creationMode === 'asmr') first.action = value.zh;
+    if (next.creationMode === 'chinese') first.voice = value.zh;
+    if (next.creationMode === 'english') first.voice = value.target;
+    if (next.creationMode === 'english') next.copy.narration.target=next.filming.shots.map(s=>s.voice).filter(Boolean).join(' ');
+    if (next.creationMode === 'chinese') next.copy.narration.zh=next.filming.shots.map(s=>s.voice).filter(Boolean).join('');
+    if (next.creationMode === 'chinese' || next.creationMode === 'subtitles') first.subtitle=value.target;
+  }
   else if (action === 'humanize') next.copy.narration = value;
   else next.copy[action] = value;
   return next;

@@ -1,6 +1,5 @@
 'use client';
-import { demo,showcase,live,asset,casePath } from '../lib/mode';
-import {cachedDraft,variant,snapshot} from '../lib/portfolio';
+import { apiUrl, asset } from '../lib/mode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -74,9 +73,9 @@ function SourceCover({ post }: { post: TikTokPost }) {
   useEffect(() => setFailed(false), [post.thumbnail]);
   return (
     <div className="rw-source-cover">
-      {!demo && post.thumbnail && !failed ? (
+      {post.thumbnail && !failed ? (
         <img
-          src={'/api/media?url=' + encodeURIComponent(post.thumbnail)}
+          src={apiUrl('/api/media?url=' + encodeURIComponent(post.thumbnail))}
           alt="参考帖封面"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
@@ -181,17 +180,15 @@ export default function RewriteWorkspace() {
 
   const checkingRequest = useRef<AbortController | null>(null);
   async function checkStatus() {
-    if(demo){setConfigured(true);setChecking(false);return;}
     checkingRequest.current?.abort();
     const request = new AbortController();
     checkingRequest.current = request;
     setChecking(true);
     try {
-      const r = await fetch('/api/status', {
+      const r = await fetch(apiUrl('/api/status'), {
         headers: apiSettingsHeaders(),
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(10000)]),
       });
-      if(live && r.status===401)window.dispatchEvent(new Event('pb-expired'));
       if (!r.ok) throw Error();
       const d = await r.json();
       if (typeof d.creation !== 'boolean') throw Error();
@@ -220,9 +217,9 @@ export default function RewriteWorkspace() {
         incoming = sessionStorage.getItem('pb:script:' + incomingKey) || incoming;
       } catch {}
     const scriptParam = incoming.trim().slice(0, 4000);
-    const topic = demo?'螺蛳粉':directTopic || topicFromSearch(from),
+    const topic = directTopic || topicFromSearch(from),
       refsKey = referenceStorageKey(topic);
-    draftKey.current = (demo?'case:'+(qs.get('angle')||'default')+':':'')+draftStorageKey(topic);
+    draftKey.current = draftStorageKey(topic);
     const initial = briefForTopic(topic);
     const angleParam = qs.get('angle'),
       useCaseParam = qs.get('useCase'),
@@ -235,8 +232,7 @@ export default function RewriteWorkspace() {
       initial.content = scriptParam.slice(0, 3000);
       if (!initial.useCase) initial.useCase = 'TikTok 美食短视频';
     }
-    if(demo){initial.useCase ||= 'TikTok 美区 · 18 秒试吃短片';initial.content='用红油、腐竹和眼镜起雾的试吃反应介绍柳州螺蛳粉。';}
- setBrief(initial);
+    setBrief(initial);
 
     function readReferences() {
       try {
@@ -299,7 +295,7 @@ export default function RewriteWorkspace() {
           } catch {}
         qs.delete('draft');
         qs.delete('script');
-        history.replaceState(null, '', asset('/rewrite?'+qs.toString()));
+        history.replaceState(null, '', asset('/rewrite/?' + qs.toString()));
       });
     }
     setReady(true);
@@ -374,7 +370,7 @@ export default function RewriteWorkspace() {
         { brief: effectiveBrief, references, result },
         creationId.current,
       );
-      window.location.href=asset((showcase?'/studio/':'/studio')+'?creation_id='+savedCreation.id);
+      window.location.href = asset('/studio/?creation_id=' + savedCreation.id);
     } catch (e) {
       setError((e as Error).message);
       setLaunchingStudio(false);
@@ -405,16 +401,7 @@ export default function RewriteWorkspace() {
     const refs = sourcePayload(references),
       fingerprint = creationFingerprint(effectiveBrief, references);
     try {
-      if(demo){
- if(action && output){
- const current=action==='hook'?output.result.filming.hook:action==='caption'?output.result.copy.caption:output.result.copy.narration;
- setOutput({...output,result:mergePartial(output.result,action,variant(action,current.target)),edited:true});showNotice('已切换到预写备选句');return;
- }
- const result=cachedDraft(brief.selectedAngle||'',refs);
- setOutput({result,references:refs,fingerprint,generatedAt:snapshot.collectedAt,edited:false});
- setEditPlan(false);setEditCopy(false);setEditInsights(false);resultRef.current?.scrollIntoView({block:'start'});return;
- }
- const r = await fetch('/api/creation', {
+      const r = await fetch(apiUrl('/api/creation'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },
         body: JSON.stringify({
@@ -445,7 +432,6 @@ export default function RewriteWorkspace() {
         }),
         signal: controller.signal,
       });
-      if(live && r.status===401)window.dispatchEvent(new Event('pb-expired'));
       const data = await r.json().catch(() => null);
       if (!data) throw Error('生成服务响应异常，请检查连接后重试。');
       if (!r.ok) throw new Error(data.error || '生成未完成，请重试。');
@@ -526,8 +512,7 @@ export default function RewriteWorkspace() {
                 {brief.selectedAngle ? ` · 切入角：${brief.selectedAngle}` : ''}
               </p>
             )}
-            {demo && <p className="rw-form-note">美区英文示例 · 根据所选切入角度读取预写方案。可修改结果与切换备选句。</p>}
-            <fieldset disabled={demo || loading || launchingStudio || !ready}>
+            <fieldset disabled={loading || launchingStudio || !ready}>
               <label className="rw-field">
                 <span>
                   <i />
@@ -638,11 +623,11 @@ export default function RewriteWorkspace() {
                   ))}
                 </div>
               </div>
-            </fieldset>
               <Button type="submit" className="rw-generate" disabled={!canGenerate}>
                 {loading ? <Loader2 className="spin" size={19} /> : <Clapperboard size={19} />}{' '}
-                {demo?(output?'还原示例方案':'查看拍摄方案'):loading ? '正在生成方案…' : output ? '重新生成方案' : '生成拍摄方案'}
+                {loading ? '正在生成方案…' : output ? '重新生成方案' : '生成拍摄方案'}
               </Button>
+            </fieldset>
             <p className="rw-form-note">
               {output && '重新生成将替换整份方案。要保留其他修改，请使用局部生成。'}
             </p>
@@ -653,7 +638,7 @@ export default function RewriteWorkspace() {
                 <AlertCircle size={16} />
                 AI 尚未配置
               </b>
-              <p>{showcase?'体验站尚未配置文本模型，请联系演示者。':'请在右上角配置模型。'}</p>
+              <p>服务端模型暂不可用，请稍后重试。</p>
               <Button variant="ghost" onClick={checkStatus} disabled={checking}>
                 {checking ? '检查中…' : '重新检查配置'}
               </Button>
@@ -711,18 +696,15 @@ export default function RewriteWorkspace() {
                   拍摄方案已就绪
                 </b>
                 <p>
-                  {showcase?'可导出当前文稿。成片展示固定螺蛳粉案例，不随文稿变化。':brief.language === 'en'
+                  {brief.language === 'en'
                     ? '剪辑时可直接调整英文口播。'
                     : '成片仅支持英文字幕和口播，进入剪辑后可手动填写英文稿。'}
                 </p>
               </div>
               <div className="rw-export-actions">
-                {showcase && <Button variant="outline" onClick={()=>{
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));link.download='postbridge-script.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
- }}>下载文稿</Button>}
- <Button disabled={launchingStudio || loading || stale} onClick={goStudioWithCreation}>
+                <Button disabled={launchingStudio || loading || stale} onClick={goStudioWithCreation}>
                   <Zap size={14} />
-                  {launchingStudio ? '正在进入…' : showcase?'查看剪辑时间线':'进入剪辑与配音'}
+                  {launchingStudio ? '正在进入…' : '进入剪辑与配音'}
                 </Button>
               </div>
             </section>
@@ -775,7 +757,7 @@ export default function RewriteWorkspace() {
                     onClick={() => generate(undefined, 'hook')}
                   >
                     <RefreshCw size={14} />
-                    {demo?'切换开场':'重新生成钩子'}
+                    重新生成钩子
                   </Button>
                   <Pair
                     label="开头钩子"
@@ -894,7 +876,7 @@ export default function RewriteWorkspace() {
                     ? '保留此页面，生成后可逐段修改。'
                     : '填写使用场景和菜品亮点，生成开场、分镜和双语发布文案。'}
                 </p>
-                {configured === false && <p>{showcase?'请联系演示者配置模型。':'请先在右上角配置模型。'}</p>}
+                {configured === false && <p>暂时无法连接模型。</p>}
               </div>
             )}
           </section>
@@ -950,7 +932,8 @@ export default function RewriteWorkspace() {
                       <div className="rw-tools">
                         <Input
                           aria-label="Caption 语气"
-                          value={demo?'预写备选句':captionTone} disabled={demo||loading}
+                          value={captionTone}
+                          disabled={loading}
                           maxLength={300}
                           onChange={(e) => setCaptionTone(e.target.value)}
                           placeholder="输入语气，如美式口语"
@@ -1002,7 +985,7 @@ export default function RewriteWorkspace() {
               {output && (
                 <div className="rw-result-footer">
                   <span>
-                    {demo?'静态案例':'AI 生成'} · {output.generatedAt ? new Date(output.generatedAt).toLocaleString('zh-CN') : ''}
+                    AI 生成 · {output.generatedAt ? new Date(output.generatedAt).toLocaleString('zh-CN') : ''}
                   </span>
                   <Button variant="outline" disabled={!canGenerate} onClick={() => generate()}>
                     <RefreshCw size={14} />

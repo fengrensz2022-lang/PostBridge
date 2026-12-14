@@ -1,21 +1,403 @@
 {
- "topic":"螺蛳粉","collectedAt":"2026-12-14T00:52:00+08:00",
- "scope":"公开索引摘录时间，精度到分钟。原站抓取时间不一，K 表示舍入值。保留标题节选与中文摘要。播放量不代表实时数据。",
- "posts":[
- {"username":"soloramentokyo","id":"7627490285030821137","views":"151.7K","title":"5-Minute Midnight Luosifen!","summary":"把酸辣螺蛳粉放进深夜加餐场景，用五分钟的时间承诺开场。","source":"https://urlebird.com/video/5-minute-midnight-luosifen-insanely-fast-addictive-sour-spicy-n-7627490285030821137/"},
- {"username":"street.food.1610","id":"7611888532205915414","views":"361.3K","title":"Extra spicy stir-fried luosifen from Liuzhou","summary":"柳州炒螺蛳粉文案强调辣度，列举螺肉、酸笋和青菜。","source":"https://urlebird.com/video/extra-spicy-stir-fried-luosifen-from-liuzhou-rice-noodles-tosse-7611888532205915414/"},
- {"username":"banlichazi","id":"7709524892806303006","views":"229K","title":"Making Luosifen from Scratch with Fresh Bamboo Shoots and River Snails","summary":"从鲜笋与田螺讲起，介绍从头制作螺蛳粉的过程。","source":"https://ttanon.com/@banlichazi/video/7709524892806303006"}],
- "analysis":{
- "verdict":"三个标题分别讲辣度、原料和时间。我们的实拍最强的是眼镜起雾的反应，所以先用辣度设问，再让热气给出意外答案。",
- "patterns":[
- ["hook","先给出具体预期","一个标题承诺五分钟，另一个强调特辣。可以用第一口能否扛住辣度开场。",[0,1]],
- ["visual","把原料清单变成动作","两条文案都提到笋。建议用自己的配料入碗、舀汤、腐竹吸汤三个近景交代口感，未核验原帖镜头。",[1,2]],
- ["audio","用味觉词引出声音","两条文案写到了辣。建议在第一口暂停旁白，留下嗦粉声。这里只统计味觉词，未分析原声。",[0,1]],
- ["culture","给菜名一个熟悉的入口","三条标题都保留 Luosifen。用 rice noodles in snail broth 补充解释，再讲自己的试吃体验。",[0,1,2]]],
- "formulas":[
- {"tag":"反差","title":"输给热气的眼镜","whyItWorks":"观众以为挑战的是辣椒，结尾才看见起雾的眼镜。","duration":"18s","hookEn":"I thought the chili would take me out.","hookZh":"我以为自己会输给辣椒。","shotChecklist":["挑粉接红油","浇汤，拍腐竹吸汤","嗦粉后停在起雾的眼镜上"],"ctaHint":"Chili or steam — which gets you first?"},
- {"tag":"口感","title":"最抢戏的是腐竹","whyItWorks":"用腐竹吸满汤汁的细节解释口感，让没吃过的人也有具体想象。","duration":"18s","hookEn":"Forget the noodles for a second. Look at this.","hookZh":"先别看粉，看这块腐竹。","shotChecklist":["腐竹特写","浇汤到碗里","夹起浸透的腐竹"],"ctaHint":"Which topping would you steal?"},
- {"tag":"场景","title":"深夜想吃的一碗粉","whyItWorks":"用熟悉的夜宵选择引入陌生菜名，不承诺实拍没有展示的制作时长。","duration":"18s","hookEn":"What would you order at midnight?","hookZh":"半夜饿了，你会点什么？","shotChecklist":["整碗米粉","拌匀配料","挑起米粉再试吃"],"ctaHint":"What’s your midnight order?"}]},
- "insights":[["audience","第一次听到 Luosifen 的人可能难以想象这道菜。","先给出一个可见的反应，再补菜名。"],["difference","只用 spicy 描述这碗粉会漏掉口感。","给腐竹吸汤留一个特写。"],["concepts","Snail noodles 容易让人误解粉本身的原料。","用 rice noodles in snail broth 区分米粉和汤底。"],["barriers","开头堆叠地名和食材名会压缩动作时间。","每次只解释一个食材。"],["choices","旁白说满全程会盖住真实的第一口。","停下旁白，留出现场声。"],["identity","直接用 ramen 替代菜名会丢掉地方特色。","标题保留 Luosifen，正文补充柳州与米粉。"]],
- "copy":{"title":{"target":"Luosifen vs. my glasses","zh":"螺蛳粉和我的眼镜，谁赢了？"},"caption":{"target":"A bowl of Liuzhou rice noodles, and suddenly I need windshield wipers. Chili or steam — which gets you first?","zh":"一碗柳州螺蛳粉，眼镜都需要雨刷了。你怕辣还是怕热？"},"hashtags":["#Luosifen","#ChineseFood","#RiceNoodles","#FoodTok"]}
+  "topic": "螺蛳粉",
+  "collectedAt": "2026-12-14T08:51:34.715Z",
+  "scope": "按这 100 条原帖采集时的播放量降序选前 10 名。仅分析公开文案，画面与声音均为拍摄建议。",
+  "posts": [
+    "7546211827596676360",
+    "7296139221524319519",
+    "7624026491793181960",
+    "7492003045627137323",
+    "7625996488182598933",
+    "7217083259170360622",
+    "7342877878482177282",
+    "7507579779147730183",
+    "7283616865077710122",
+    "7512749150664985864"
+  ],
+  "analysis": {
+    "verdict": "前十名中，有人用辣度挑战开场，有人从家人初尝讲起。榜首还包含咖啡和促销内容。以下按文案及标签逐条匹配，同一条可命中多项，不能据此判断实际运镜、原声或播放原因。",
+    "formulas": [
+      {
+        "tag": "产品展示型",
+        "title": "一碗螺蛳粉，是怎么呈现出来的？",
+        "whyItWorks": "先让人看清成品，再拆开看米粉和配料。最后回到同一只碗，把食材、份量和产品名称联系起来。无需人物出镜。",
+        "duration": "28s",
+        "hookEn": "What goes into a bowl of luosifen?",
+        "hookZh": "这一碗里都有什么？",
+        "shotChecklist": [
+          "成品挑粉，俯拍食材",
+          "捞粉、浇汤、依次加料",
+          "夹起挂汤的米粉，拉回成品和产品名"
+        ],
+        "ctaHint": "Which topping would you pick first?",
+        "captionZh": "你最想先尝哪种配料？",
+        "en": "What goes into luosifen?",
+        "note": "准备实物和包装，前后保持同一只碗、同样份量与摆盘。没有包装时用菜名收尾。"
+      },
+      {
+        "tag": "真实体验型",
+        "title": "第一次尝试中国螺蛳粉，究竟是什么味道？",
+        "whyItWorks": "观众跟着试吃者先看、再闻，依次尝米粉、汤底和配料。保留自然停顿，把判断留给真正吃过的人。",
+        "duration": "30s",
+        "hookEn": "What does luosifen taste like?",
+        "hookZh": "螺蛳粉尝起来是什么味道？",
+        "shotChecklist": [
+          "整碗入画，靠近闻味",
+          "夹起米粉，完整记录第一口",
+          "尝汤和配料，保留本人评价"
+        ],
+        "ctaHint": "Would you try it?",
+        "captionZh": "你愿意尝尝吗？",
+        "en": "Trying luosifen",
+        "note": "只拍成品试吃。确认确系初尝后再使用“第一次”。人物可以不露脸，最终评价由试吃者现场给出。"
+      },
+      {
+        "tag": "文化探索型",
+        "title": "一碗来自中国柳州的特色美食",
+        "whyItWorks": "先给海外观众看熟悉的米粉，再定位广西柳州。用酸笋和汤底解释这碗粉的特点，把地域信息落在能看见的食物上。",
+        "duration": "30s",
+        "hookEn": "Where is this bowl from?",
+        "hookZh": "这碗米粉来自哪里？",
+        "shotChecklist": [
+          "从整碗切到食材，提出地理问题",
+          "定位柳州，展示配料和酸笋",
+          "组合成品，回到柳州与菜名"
+        ],
+        "ctaHint": "What food reminds you of home?",
+        "captionZh": "哪道菜会让你想起家乡？",
+        "en": "Luosifen from Liuzhou",
+        "note": "地图位置须核对并使用有权使用的素材。没有地图可用地名卡，未经核实的历史和工艺不写入文案。"
+      }
+    ]
+  },
+  "insights": [
+    [
+      "audience",
+      "美国观众第一次刷到螺蛳粉，可能还没法把拼音和实物联系起来。先让观众看清整碗和米粉的形状，再逐个交代配料，能给后面的解释提供参照。",
+      "试剪动作先行和菜名先行两个版本，保持后半段相同，对照前三秒留存和关于食材的提问。"
+    ],
+    [
+      "difference",
+      "用 stinky 开场容易把发酵香气变成猎奇挑战。酸笋的酸香、红油的辣和热汤的蒸汽分别来自不同感官，拆开讲更容易让第一次尝试的人判断口味。",
+      "镜头扫到酸笋时用 tangy 描述酸香，红油入碗再说 chili oil。把喜欢与否留给个人试吃反应。"
+    ],
+    [
+      "concepts",
+      "只说 snail noodles，初听者可能分不清螺和米粉的关系。英语中先说主食，再补汤底，能让观众在看到白色粉条时就把词和画面对上。",
+      "挑粉时说 rice noodles，浇汤时接 in snail broth。字幕分两拍出现，给菜名留一行。"
+    ],
+    [
+      "barriers",
+      "腐竹的英文 tofu skin 只交代了原料，没解释它为什么值得单拍。用吸汤前后的变化说明口感，还能减少同一屏需要读完的生词数量。",
+      "在同一景别展示腐竹入汤前后。用 a ladle of broth 配合手上的一勺，避免猜测精确毫升数。"
+    ],
+    [
+      "choices",
+      "第一口前后的停顿给观众留出了猜测的时间。如果旁白提前说出结果，最后那个近景就只是在重复台词。让动作先发生，再用一句短评接住。",
+      "保留前两秒的问题，浇汤时让出现场声，结尾停一秒再上互动字幕。"
+    ],
+    [
+      "identity",
+      "用 ramen 代称会把柳州米粉带到另一种面食语境。保留 Luosifen 和柳州地名，能让想搜索同一道菜的观众找到更准确的关键词。",
+      "第一张菜名卡并列显示「柳州螺蛳粉」与 Luosifen · Liuzhou，发布标题保留拼音供检索。"
+    ]
+  ],
+  "copy": {
+    "title": {
+      "target": "What goes into luosifen?",
+      "zh": "一碗螺蛳粉，是怎么呈现出来的？"
+    },
+    "caption": {
+      "target": "Which topping would you pick first?",
+      "zh": "你最想先尝哪种配料？"
+    },
+    "hashtags": [
+      "#Luosifen",
+      "#ChineseFood",
+      "#RiceNoodles",
+      "#FoodTok"
+    ]
+  },
+  "glossary": [
+    {
+      "term": "螺蛳粉",
+      "explanation": "先让观众看到米粉，再介绍螺汤。把主食和汤底分开说，避免误解粉条的原料。",
+      "badgeText": "Rice noodles in snail broth"
+    },
+    {
+      "term": "酸笋",
+      "explanation": "用发酵带来的酸香解释气味，画面里出现酸笋时再加这行字。",
+      "badgeText": "Fermented bamboo shoots"
+    },
+    {
+      "term": "腐竹",
+      "explanation": "把薄薄的豆皮和吸汤后的褶皱放在一起拍，方便观众理解它的口感。",
+      "badgeText": "Tofu skin · soaks up the broth"
+    },
+    {
+      "term": "红油",
+      "explanation": "浇汤时指向表面红亮的油珠，交代辣味从哪里来。",
+      "badgeText": "Chili oil"
+    }
+  ],
+  "boards": [
+    [
+      [
+        "成品开场",
+        3,
+        "整碗居中，筷子从侧面夹起米粉。",
+        "成品特写",
+        "缓慢推进",
+        "先看清整碗",
+        "轻快音乐起，保留筷子声",
+        "切到俯拍",
+        "这一碗里都有什么？",
+        "What’s in this bowl?"
+      ],
+      [
+        "食材展示",
+        6,
+        "分开放好米粉、酸笋、腐竹和花生。",
+        "正上方俯拍",
+        "固定机位",
+        "认清各样配料",
+        "保留摆盘声",
+        "按食材快切",
+        "先看米粉和配料。",
+        "Rice noodles and toppings"
+      ],
+      [
+        "捞粉入碗",
+        9,
+        "捞起煮好的米粉，沥水后放入碗里。",
+        "侧前方近景",
+        "固定拍摄",
+        "看清米粉形态",
+        "收捞粉和沥水声",
+        "顺动作切镜",
+        "米粉沥干，入碗。",
+        "Drain the rice noodles."
+      ],
+      [
+        "浇入汤底",
+        13,
+        "从碗边倒入汤底，拍到汤汁铺开。",
+        "侧面微距",
+        "跟水流轻推",
+        "呈现汤色变化",
+        "突出倒汤声",
+        "水流断开时切",
+        "沿着碗边浇上汤。",
+        "Pour in the broth."
+      ],
+      [
+        "依次加料",
+        17,
+        "依次加入酸笋、腐竹、花生。",
+        "俯拍与斜侧近景",
+        "交替取景",
+        "对比色泽和质地",
+        "录下落料声",
+        "每放一样切一次",
+        "酸笋、腐竹，再来点花生。",
+        "Bamboo shoots, tofu skin and peanuts"
+      ],
+      [
+        "质感呈现",
+        22,
+        "夹起米粉和配料，拍清挂住的汤汁。",
+        "微距特写",
+        "随筷子上移",
+        "让观众看清口感",
+        "留滴汤声",
+        "放缓节奏",
+        "看，汤汁挂在粉上。",
+        "See the broth cling to the noodles."
+      ],
+      [
+        "成品收尾",
+        28,
+        "从局部退到整碗，带出包装或菜名。",
+        "斜俯拍转中近景",
+        "缓慢拉远",
+        "记住产品名称",
+        "音乐自然收束",
+        "成品定格",
+        "这就是一碗柳州螺蛳粉。",
+        "Luosifen from Liuzhou"
+      ]
+    ],
+    [
+      [
+        "观察成品",
+        3,
+        "人物和整碗同框，先看米粉和配料。",
+        "人物中近景",
+        "缓慢推进",
+        "建立试吃情境",
+        "保留环境声",
+        "从视线切向碗",
+        "螺蛳粉尝起来是什么味道？",
+        "What does luosifen taste like?"
+      ],
+      [
+        "靠近闻味",
+        6,
+        "凑近碗边闻一闻，记录自然反应。",
+        "面部近景与食物特写",
+        "轻推",
+        "交代第一印象",
+        "不添加夸张音效",
+        "人脸与碗交替",
+        "先闻一闻。",
+        "Start with the aroma."
+      ],
+      [
+        "夹起米粉",
+        10,
+        "夹起一口米粉，稍作展示再送入口中。",
+        "微距转侧面近景",
+        "跟随筷子",
+        "看清第一口",
+        "保留夹粉声",
+        "在入口时切",
+        "先尝米粉。",
+        "Noodles first."
+      ],
+      [
+        "第一口",
+        14,
+        "完整记录咀嚼、停顿和表情变化。",
+        "面部近景",
+        "固定机位",
+        "保留真实反应",
+        "保留同期声，让试吃者自然反应",
+        "不打断表情",
+        "",
+        ""
+      ],
+      [
+        "品尝汤底",
+        18,
+        "舀一勺汤，展示汤色再品尝。",
+        "汤汁特写转人物近景",
+        "从汤勺移焦到人",
+        "分辨汤底风味",
+        "保留舀汤声",
+        "动作衔接",
+        "再尝一口汤。",
+        "Now the broth."
+      ],
+      [
+        "试吃配料",
+        23,
+        "分别尝酸笋和腐竹，拍清食材和反应。",
+        "微距与人物近景",
+        "交替取景",
+        "比较两种口感",
+        "保留真实咀嚼声",
+        "按每一口分切",
+        "接下来是酸笋和腐竹。",
+        "Bamboo shoots and tofu skin"
+      ],
+      [
+        "真实评价",
+        30,
+        "再吃一口，说出真实感受，切回整碗。",
+        "中近景转成品特写",
+        "定机收尾",
+        "留下个人判断",
+        "留足本人评价，不用配音替代",
+        "片尾提问",
+        "你愿意尝尝吗？",
+        "Would you try it?"
+      ]
+    ],
+    [
+      [
+        "成品设问",
+        3,
+        "先看整碗，再切到米粉、酸笋和汤汁。",
+        "中近景转微距",
+        "快速切换",
+        "引出产地问题",
+        "轻音乐起",
+        "细节短停",
+        "这碗米粉来自哪里？",
+        "Where is this bowl from?"
+      ],
+      [
+        "定位柳州",
+        7,
+        "地图从中国聚焦到广西，标出柳州。",
+        "地图全景",
+        "逐级放大",
+        "建立地域认知",
+        "音乐压低",
+        "地名停留一拍",
+        "中国广西，柳州。",
+        "Liuzhou, Guangxi, China"
+      ],
+      [
+        "认识食材",
+        11,
+        "逐一展示米粉、酸笋、腐竹和花生。",
+        "俯拍与局部特写",
+        "固定机位",
+        "认清食材组合",
+        "收摆放声",
+        "逐样入画",
+        "米粉配上酸笋、腐竹和花生。",
+        "Rice noodles and their toppings"
+      ],
+      [
+        "酸笋细节",
+        15,
+        "拍清酸笋的切面、颜色和纹理。",
+        "微距特写",
+        "缓慢横移",
+        "突出特色配料",
+        "保留夹取声",
+        "切面停留",
+        "仔细看这一条条酸笋。",
+        "A closer look at pickled bamboo shoots"
+      ],
+      [
+        "组合成碗",
+        19,
+        "把米粉、汤底和配料组合在一起。",
+        "斜侧近景与俯拍",
+        "顺手势移动",
+        "连接食材与成品",
+        "突出浇汤声",
+        "动作匹配转场",
+        "让汤底和配料合在一起。",
+        "Bring it all together."
+      ],
+      [
+        "风味线索",
+        24,
+        "挑起米粉，带出酸笋、腐竹和汤汁。",
+        "微距特写",
+        "跟随筷子上移",
+        "用细节解释风味",
+        "留滴汤声",
+        "慢切配料",
+        "这一口里，你先尝到什么？",
+        "Which flavor comes through first?"
+      ],
+      [
+        "回到柳州",
+        30,
+        "整碗和柳州地名同框，可接授权街景。",
+        "成品中景",
+        "缓慢拉远",
+        "关联地名和菜名",
+        "音乐自然收尾",
+        "定格菜名",
+        "从柳州出发，认识一碗螺蛳粉。",
+        "Luosifen from Liuzhou"
+      ]
+    ]
+  ]
 }

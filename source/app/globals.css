@@ -2886,18 +2886,3 @@ body:has(> .brand-footer) > :is(.home-shell, .pb-studio) {
 @container (max-width: 226px) {
   .luosifen-demo button { flex-wrap: wrap; }
 }
-.pb-mode{color:white;background:var(--blue);padding:6px 12px;font-weight:800;font-size:13px;white-space:nowrap}
-.case-note{border-left:5px solid var(--blue);background:#f0f0e7;color:#373730;padding:9px 12px;margin:12px auto;font-size:14px;line-height:1.6}
-.pb-access{width:min(490px,90vw);margin:14vh auto;padding:26px;border:2px solid var(--ink);box-shadow:7px 7px var(--blue)}
-.pb-access h1{font-size:32px;font-weight:800;margin:28px 0 10px}
-.pb-access p{font-size:14px;line-height:1.7}
-.pb-access form{display:flex;flex-wrap:wrap;margin:20px 0 10px}
-.pb-access input{flex:1 1 160px;min-width:0;border:2px solid var(--ink);padding:12px;background:white}
-.pb-access button{background:var(--blue);color:white;font-weight:700;flex:auto;padding:12px}
-.pb-access [role=alert]{color:#9f3314}
-.own-shot{position:absolute;bottom:10px;left:10px;background:#151515d6;color:white;padding:4px 7px;font-size:12px}
-.vp-run-btn[hidden],.sidebar-section[hidden]{display:none}
-.archive{margin:0 0 16px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
-.archive summary{cursor:pointer;color:var(--blue);font-weight:700}
-.archive ol{max-height:210px;overflow:auto;overflow-wrap:anywhere;line-height:2;padding:10px}
-.archive a{text-decoration:underline}

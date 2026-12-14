@@ -1,5 +1,4 @@
-import {demo,live} from './mode';
-import {getSnapshot} from './portfolio';
+import {apiUrl} from './mode';
 import type { DiscoveryData } from './discovery';
 import { apiSettingsHeaders } from 'pb-settings';
 const pending = new Map<string, Promise<DiscoveryData>>();
@@ -10,19 +9,19 @@ export function fetchDiscovery(
   bypassCache = false,
   limit = 100,
   signal?: AbortSignal,
+  checkedIds?: string[],
 ): Promise<DiscoveryData> {
-  if(demo)return Promise.resolve(getSnapshot());
-  const key = JSON.stringify([keyword, terms, supplement, bypassCache, limit]);
+
+  const key = JSON.stringify([keyword, terms, supplement, bypassCache, limit, checkedIds]);
   if (!signal && !bypassCache && pending.has(key)) return pending.get(key)!;
-  const task = fetch('/api/search', {
+  const task = fetch(apiUrl('/api/search'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },
-    body: JSON.stringify({ keyword, terms, supplement, bypassCache, limit, platform: 'TikTok' }),
+    body: JSON.stringify({ keyword, terms, supplement, bypassCache, limit, checkedIds, platform: 'TikTok' }),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(185000)]) : AbortSignal.timeout(185000),
   })
     .then(async (r) => {
       let data: { error?: string } | null = null;
-      if(live && r.status===401)window.dispatchEvent(new Event('pb-expired'));
       const text = await r.text();
       try {
         data = JSON.parse(text) as { error?: string };

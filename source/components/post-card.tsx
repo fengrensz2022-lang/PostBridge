@@ -1,5 +1,5 @@
 'use client';
-import { demo,showcase,live,asset,casePath } from '../lib/mode';
+import { apiUrl, asset } from '../lib/mode';
 import { useState, useEffect } from 'react';
 import { Check, Plus, ExternalLink, UserRound, ImageOff, Eye, Headphones } from 'lucide-react';
 import { Button, TikTokMark, Badge } from './ui';
@@ -8,8 +8,9 @@ import { formatCompactViews } from '../lib/trend-playbook';
 
 function mediaSrc(url?: string): string {
   if (!url) return '';
-  if (url.startsWith('/api/media') || url.startsWith('data:')) return url;
-  return `/api/media?url=${encodeURIComponent(url)}`;
+  if (url.startsWith('/api/media')) return apiUrl(url);
+  if (url.startsWith('data:')) return url;
+  return apiUrl('/api/media?url='+encodeURIComponent(url));
 }
 
 export default function PostCard({
@@ -39,7 +40,7 @@ export default function PostCard({
   return (
     <article className={`post-card tone-${index % 6} ${selected ? 'is-selected' : ''}`}>
       <div className="post-cover">
-        {demo?<><img src={casePath([2,6,9][index%3]+'.jpg')} alt="螺蛳粉实拍示意"/><span className="own-shot">自摄示意 · 非原封面</span></>:post.thumbnail && !imageFailed ? (
+        {post.thumbnail && !imageFailed ? (
           <img
             src={mediaSrc(post.thumbnail)}
             alt={post.title}
@@ -119,7 +120,6 @@ export default function PostCard({
           </div>
         </div>
         <h3>
-          {demo && <a href={post.metricsSource} target="_blank" rel="noopener noreferrer">数据来源</a>}
           <a href={post.url} target="_blank" rel="noopener noreferrer" title={post.title}>
             {post.title || '标题未提供'}
           </a>
@@ -129,16 +129,15 @@ export default function PostCard({
           <Badge>{languageLabels[post.language]}</Badge>
           {post.publishedAt && <span>{new Date(post.publishedAt).toLocaleDateString('zh-CN')}</span>}
           {post.viewCount !== undefined && (
-            <strong className="views-fact">{demo?'约 '+formatCompactViews(post.viewCount).replace('.0K','K'):post.viewCount.toLocaleString('zh-CN')} 次观看</strong>
+            <strong className="views-fact">{post.viewCount.toLocaleString('zh-CN')} 次观看</strong>
           )}
           <span
             title={post.metricsAt ? `采集：${new Date(post.metricsAt).toLocaleString('zh-CN')}` : undefined}
           >
             {post.dailyGrowth !== undefined
               ? `24h +${post.dailyGrowth.toLocaleString('zh-CN')}`
-              : demo?'24h · 未收录':'24h · 数据积累中'}
+              : '24h · 数据积累中'}
           </span>
-          {demo && <a href={post.metricsSource} target="_blank" rel="noopener noreferrer">数据来源</a>}
           <a href={post.url} target="_blank" rel="noopener noreferrer">
             查看原帖
             <ExternalLink size={13} />

@@ -1,3 +1,6 @@
+import { caseShots } from './shot-plan';
+import { type CreationMode } from './creation';
+import posts from '../public/case/luosifen-posts.json';
 import snapshot from '../public/case/snapshot.json';
 import recipe from '../public/case/recipe.json';
 import type { DiscoveryData, TikTokPost } from './discovery';
@@ -5,59 +8,65 @@ import { parsePlaybookResult, selectTopSamples } from './trend-playbook';
 import { parseCreationResult, type Source, type PartialAction } from './creation';
 export { snapshot, recipe };
 const fetchedAt = snapshot.collectedAt;
-export const examples: TikTokPost[] = snapshot.posts.map((p) => ({
-  id: p.id,
-  title: p.title,
-  summary: p.summary,
-  username: p.username,
-  url: 'https://www.tiktok.com/@' + p.username + '/video/' + p.id,
-  language: 'en',
+export const examples: TikTokPost[] = posts.map((p) => ({
+  ...p,
+  id: 'TikTok:' + p.id,
+  language: p.language as TikTokPost['language'],
+  thumbnail: 'covers/' + p.id + '.jpg',
+  summary: '',
   region: 'unknown',
   score: 0,
+  metricsAt: Date.parse(p.fetchedAt),
+  metricsSource: p.url,
   metadataStatus: 'available',
-  fetchedAt,
-  metricsSource: p.source,
-  viewCount: Math.round(parseFloat(p.views) * 1000),
 }));
 export function getSnapshot(): DiscoveryData {
   return {
     posts: examples,
     expandedTerms: ['luosifen', 'snail rice noodles'],
     cached: true,
-    fetchedAt,
+    fetchedAt: posts[posts.length - 1].fetchedAt,
     warnings: [snapshot.scope],
     pendingResults: [],
     diagnostics: {
-      raw: examples.length,
+      raw: posts.length,
       filtered: 0,
       duplicates: 0,
       pending: 0,
-      valid: examples.length,
+      valid: posts.length,
       requests: 0,
       cacheHits: 1,
       queries: ['luosifen'],
-      metadataAvailable: examples.length,
+      metadataAvailable: posts.length,
     },
   };
 }
-export function cachedAnalysis() {
-  const techniques = snapshot.analysis.patterns.map(([dimension, headline, insight, ids]) => {
-    const evidenceIds = (ids as number[]).map((i) => examples[i].id);
-    return {
-      dimension,
-      headline,
-      insight,
-      evidenceIds,
-      hitCount: evidenceIds.length + '/' + examples.length + ' 条文案',
-      hitRate: (100 * evidenceIds.length) / examples.length,
-    };
-  });
-  return {
-    ...parsePlaybookResult({ ...snapshot.analysis, techniques }, selectTopSamples(examples), snapshot.topic),
-    generatedAt: fetchedAt,
-  };
+const signals = {
+  hook: /surprised|到底能不能|อร่อย|challenge|first time/i,
+  visual: /noodles?|ghostpepper|duck foot/i,
+  audio: /flavours?|辣|stinky|อร่อย|spicy|delicious/i,
+  culture: /(?<![#\w])luo\s?si\s?fen\b|螺[螄蛳]粉/i,
+};
+export function matchedText(dimension: keyof typeof signals, title:string) {
+  return title.match(signals[dimension])?.[0];
 }
-export function cachedDraft(angle: string, references: Source[]) {
+export function cachedAnalysis() {
+  const samples = selectTopSamples(examples,10);
+  const notes = [
+    ['hook','用初尝、挑战或感受引出问题','统计 surprised、初次尝试、挑战、疑问或泰语“好吃”等线索。开场先给食物和一个具体问题，让真实体验回答。'],
+    ['visual','把食物名词拍成特写','统计 noodles、ghostpepper 和 duck foot，含标签中的词。可借具体名词交代食材，实拍只展示你手里有的配料。'],
+    ['audio','让味觉词带出声音节奏','统计风味、辣、气味或好吃等感官词，含标签。拍时在浇汤处压低音乐，给第一口保留现场声。这里未检测原声。'],
+    ['culture','把菜名写进正文','统计正文里单独出现的 Luosifen、Luo Si Fen 或螺蛳粉，排除只在标签出现的拼音。用地名卡补充柳州的位置。'],
+  ] as const;
+  const techniques = notes.map(([dimension,headline,insight])=>{
+    const evidenceIds=samples.filter(s=>matchedText(dimension,s.title)).map(s=>s.id);
+    return {dimension,headline,insight,evidenceIds,hitCount:evidenceIds.length+'/'+samples.length+' 条文案',hitRate:100*evidenceIds.length/samples.length};
+  });
+  const parsed=parsePlaybookResult({...snapshot.analysis,techniques},samples,snapshot.topic);
+  // Live limits example citations. The static board can show every counted post.
+  return {...parsed,techniques:parsed.techniques.map((t,i)=>({...t,...techniques[i]})),generatedAt:fetchedAt};
+}
+export function cachedDraft(angle: string, references: Source[], mode: CreationMode = 'subtitles') {
   const formulas = snapshot.analysis.formulas;
   const idx = Math.max(
     0,
@@ -65,88 +74,41 @@ export function cachedDraft(angle: string, references: Source[]) {
   );
   const f = formulas[idx],
     hooks = formulas.map((a) => ({ target: a.hookEn, zh: a.hookZh }));
-  const narration = [
-    {
-      target: recipe.plan.voiceover.text,
-      zh: '我以为会输给辣椒。螺汤米粉，先放酸菜，浇上红汤。最爱吸饱汤汁的腐竹。嗦一口，我没事，眼镜就不好说了。',
-    },
-    {
-      target:
-        'Look at that tofu skin. It starts out crispy. One ladle of broth and it turns into a little sponge. That’s the bite I save for last.',
-      zh: '看看这块腐竹，起初脆脆的，一勺汤下去，就变成了小海绵。这一口我要留到最后。',
-    },
-    {
-      target:
-        'My midnight order? Luosifen. Rice noodles in snail broth, a little crunch, and enough chili to keep me awake. What’s yours?',
-      zh: '我半夜会点什么？螺蛳粉。螺汤米粉、脆脆的配料，还有让我清醒的辣椒。你呢？',
-    },
+  const top=[...examples].sort((a,b)=>b.viewCount!-a.viewCount!).slice(0,10);
+  const shots=caseShots(idx,mode,top);
+  const pairs=[
+    [['一碗粉，要放几样料？','How many toppings go in?'],['先看这碗粉，再拆开看。','Let’s break down this bowl.'],['你先夹粉，还是先夹配料？','Noodles or toppings first?']],
+    [['先闻一闻，再尝一口。','Smell it, then try a bite.'],['先喝汤还是先吃粉？','Broth or noodles first?'],['哪种配料最让你好奇？','Which topping are you curious about?']],
+    [['你知道柳州在哪里吗？','Where is Liuzhou?'],['从一碗米粉认识柳州。','Meet Liuzhou through its noodles.'],['这碗粉里，哪样配料最特别？','Which ingredient stands out?']],
   ][idx];
-  const matching = references.filter((r) => examples.some((p) => p.id === r.id && p.title === r.title));
-  return parseCreationResult(
-    {
-      filming: {
-        theme: '螺蛳粉 · ' + f.title,
-        hook: hooks[idx],
-        pacing: f.whyItWorks,
-        shots: f.shotChecklist.map((action, i) => ({
-          timing: ['0–2s', '2–11s', '11–18s'][i],
-          action,
-          audio: [f.hookEn, '保留碗筷和浇汤声，旁白解释食材。', f.ctaHint][i],
-        })),
-      },
-      hookAlternatives: hooks.filter((_, i) => i !== idx),
-      copy: {
-        ...snapshot.copy,
-        narration,
-        ...(idx
-          ? {
-              title: {
-                target: ['', 'The best bite in luosifen', 'My midnight bowl of luosifen'][idx],
-                zh: '螺蛳粉 · ' + f.title,
-              },
-              caption: { target: f.ctaHint, zh: idx === 1 ? '你最想夹走哪种配料？' : '你的宵夜首选是什么？' },
-            }
-          : {}),
-      },
-      insights: snapshot.insights.map(([topic, analysis, recommendation]) => ({
-        topic,
-        recommendation,
-        ...(topic === 'identity' && matching.length
-          ? {
-              analysis: '所选标题保留了 Luosifen 这一菜名。',
-              basis: 'reference',
-              evidence: matching.map((r) => ({ sourceId: r.id, quote: r.title })),
-            }
-          : { analysis, basis: 'inference', evidence: [] }),
-      })),
-      limitations: [
-        '预写的美国英语案例。分析仅依据公开文案与舍入播放量，分镜建议依据实拍素材。固定成片采用第一套反差方案。',
-      ],
-    },
-    references,
-  );
+  const audience=[
+    ['想了解产品的人往往先看份量和配料。面向美区观众，开场先给整碗作为参照，再把米粉、腐竹和花生逐一摆开，便于看清每种食材。','试拍整碗开场和配料开场两版，对比前三秒留存，观察观众是否还在询问碗里有哪些配料。'],
+    ['第一次接触螺蛳粉的观众可能会好奇气味和入口感受是否一致。按观察、闻味、尝粉、喝汤的顺序拍摄，给试吃者自己描述的空间。','固定人物机位，另外补拍米粉和配料。剪辑时保留第一口后的停顿，别替试吃者写评价。'],
+    ['对不熟悉柳州的观众，先看到一碗具体的米粉，才有理由继续看地图。将地域信息压缩为一个地名和一种特色配料，避免开头堆叠知识。','第一镜用成品提问，第二镜标出广西柳州，接着用酸笋特写回答这碗粉有什么特点。'],
+  ][idx];
+  const selected=references.filter(r=>examples.some(p=>p.id===r.id && p.title===r.title));
+  const evidence=selected.flatMap(r=>{
+    const quote=r.title.match(/luo\s?si\s?fen|螺[蛳狮]粉/i)?.[0];
+    return quote ? [{sourceId:r.id,quote}] : [];
+  });
+  return parseCreationResult({
+    creationMode:mode,
+    filming:{theme:f.title,hook:hooks[idx],shots,pacing:f.whyItWorks},
+    culturalGlossary:snapshot.glossary,
+    hookAlternatives:pairs.map(([zh,target])=>({zh,target})),
+    copy:{...snapshot.copy,title:{zh:f.title,target:f.en},caption:{zh:f.captionZh,target:f.ctaHint}},
+    insights:snapshot.insights.map(([topic,analysis,recommendation])=>{
+      if(topic==='audience') return {topic,analysis:audience[0],recommendation:audience[1],basis:'inference',evidence:[]};
+      if(topic==='choices') return {topic,analysis:f.whyItWorks+' 这套方案按现场可取得的素材安排镜头。',recommendation:f.note,basis:'inference',evidence:[]};
+      if(topic==='identity' && evidence.length) return {topic,analysis:'所选文案中出现了螺蛳粉的中文或拼音写法。下方只引用能够逐字核对的菜名，未据此推断视频内容或观众偏好。',recommendation,basis:'reference',evidence};
+      return {topic,analysis,recommendation,basis:'inference',evidence:[]};
+    }),
+    limitations:[f.note,'分镜来自提供的七镜拍摄方案。榜单引用仅供文案参考，现场画面和音效为拍摄建议。'],
+  },[...references,...top]);
 }
-export function variant(action: PartialAction, current: string) {
-  const choices = {
-    hook: snapshot.analysis.formulas.map((f) => ({ target: f.hookEn, zh: f.hookZh })),
-    caption: [
-      snapshot.copy.caption,
-      {
-        target: 'One bowl, foggy glasses. What would you try first?',
-        zh: '一碗粉，眼镜全起雾了。你会先吃哪一口？',
-      },
-    ],
-    narration: [
-      { target: 'Spicy noodles. Foggy glasses. Worth it.', zh: '粉很辣，眼镜起雾，值了。' },
-      { target: 'Luosifen. One slurp and I can’t see.', zh: '螺蛳粉，嗦一口眼镜就起雾了。' },
-    ],
-    humanize: [
-      {
-        target: 'I went in for the chili. My glasses had other plans.',
-        zh: '我是冲着辣椒去的，眼镜可不这么想。',
-      },
-      { target: 'Okay, nobody warned my glasses about this bowl.', zh: '没人提醒我的眼镜这碗粉有多热。' },
-    ],
-  };
-  return choices[action].find((v) => v.target !== current) || choices[action][0];
+export function variant(action: PartialAction,current:string,angle='') {
+  const f=snapshot.analysis.formulas.find(x=>angle.includes(x.title)) || snapshot.analysis.formulas[0];
+  const choices=action==='hook' ? [{zh:f.hookZh,target:f.hookEn}] :
+    [{zh:f.captionZh,target:f.ctaHint},{zh:f.title,target:f.en}];
+  return choices.find(c=>c.target!==current) || choices[0];
 }

@@ -6,7 +6,7 @@ const signatures=[
  /(?:sk-|tvly-|ghp_|github_pat_|AIza)[a-zA-Z0-9_-]{17,}/,
  /(?:sessionid|msToken|ttwid|pb_session|pb_access|access_token)=[\w.%+-]{14,}/i,
  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
- /(?:AI_API_KEY|TAVILY_API_KEY|PB_SESSION_SECRET|PB_ACCESS_CODE|CLOUDFLARE_API_TOKEN)[ \t]*=[ \t]*['"]?[A-Za-z0-9_-]{12,}/,
+ /(?:AI_API_KEY|DEEPSEEK_API_KEY|TAVILY_API_KEY|PB_SESSION_SECRET|PB_ACCESS_CODE|CLOUDFLARE_API_TOKEN)[ \t]*=[ \t]*['"]?[A-Za-z0-9_-]{12,}/,
  /[\w.-]+@(?:gmail|qq|163|outlook)\.com|C:\\Users\\[^ /]+|\/Users\/[^ /]+|appgprj_[a-f\d]{16,}/i,
  /https?:\/\/[^\s/]+:[^\s/@]{6,}@(?!example\.test\b)/
 ];

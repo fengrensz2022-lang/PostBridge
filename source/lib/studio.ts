@@ -75,6 +75,7 @@ export type Asset = {
   analysisSource?: 'vision-frames' | 'manual';
   moments?: { t: number; score: number; x: number; y: number; face: number }[];
   frame?: string;
+  src?: string;
 };
 export type StudioJob = {
   id: string;
@@ -116,6 +117,11 @@ export class StudioError extends Error {
   }
 }
 export async function studioRequest(path: string, options: RequestInit = {}) {
+  if (showcase) {
+    const timeout = AbortSignal.timeout(600000);
+    const {browserStudio}=await import('./browser-studio');
+    return browserStudio(path, options, options.signal ? AbortSignal.any([options.signal,timeout]) : timeout);
+  }
   const deadline = AbortSignal.timeout(
     path.endsWith('/one-click')
       ? 335000

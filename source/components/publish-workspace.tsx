@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { asset } from '../lib/mode';
 import { StudioHeader, EmptyVideo } from './studio-workspace';
 import { studioRequest, type Creation } from '../lib/studio';
 import { Button } from './ui';
@@ -356,9 +357,9 @@ export default function PublishWorkspace() {
         </main>
       )}
       <footer className="studio-footer">
-        <a href={'/studio?creation_id=' + id.current}>返回视频制作</a>
+        <a href={asset('/studio/?creation_id=' + id.current)}>返回视频制作</a>
         {job?.output && (
-          <a className="studio-output-link" href={job.output} download={`${c?.topic || 'postbridge'}.mp4`}>
+          <a className="studio-output-link" href={job.output} download={`${c?.topic || 'postbridge'}.${job.output.endsWith('#webm')?'webm':'mp4'}`}>
             下载 MP4
           </a>
         )}

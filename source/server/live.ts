@@ -1,16 +1,18 @@
-import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { direct } from './director';
+import { createHmac } from 'node:crypto';
 import { createAPI, type Env } from './api';
-import { MemoryCache } from './cache';
+import { publicSearch } from './public-search';
+import { MemoryCache, digest } from './cache';
 import { searchViaTikwm } from './tikwm-search';
 import type { DB } from './studio-store';
 import { dailyGrowth } from './metrics';
 import type { DiscoveryData } from '../lib/discovery';
 export type Settings = Env & {
   DB: DB;
-  PB_ACCESS_CODE?: string;
+  DEEPSEEK_API_KEY?: string;
   PB_SESSION_SECRET?: string;
   PB_PER_MINUTE?: string;
-  PB_SESSION_LIMIT?: string;
   PB_GLOBAL_DAILY_LIMIT?: string;
   PB_PAID_DAILY_LIMIT?: string;
 };
@@ -22,12 +24,13 @@ class Denied extends Error {
   constructor(
     public status: number,
     message: string,
+    public retryAfter = 60,
   ) {
     super(message);
   }
 }
 const offline = () => new Denied(503, '体验站安全配置暂不可用，已暂停外部调用。');
-const quota = () => new Denied(429, '体验次数已达上限，请稍后再试。');
+const fallbackCache = new MemoryCache();
 function limit(value: string | undefined, fallback: number) {
   if (!value) return fallback;
   const n = Number(value);
@@ -77,8 +80,6 @@ export async function recordViews(data: DiscoveryData, db: DB) {
   }
 }
 const hmac = (key: string, v: string) => createHmac('sha256', key).update(v).digest('hex');
-const equal = (a: string, b: string) =>
-  a.length === b.length && timingSafeEqual(Buffer.from(a, 'ascii'), Buffer.from(b, 'ascii'));
 async function input(req: Request, max: number) {
   if (req.headers.get('content-type')?.split(';')[0].trim() !== 'application/json')
     throw new Denied(415, '需要 JSON 请求。');
@@ -104,32 +105,62 @@ async function input(req: Request, max: number) {
     throw new Denied(400, '请求格式无效。');
   }
 }
+const pages = 'https://fengrensz2022-lang.github.io';
+const writePaths = ['/api/search','/api/analyze-trends','/api/creation','/api/direct'];
+const readPaths = ['/api/status','/api/media'];
+const directorInput = z.object({
+  topic:z.string().max(120),recut:z.boolean(),music:z.boolean(),script:z.string().max(2400).optional(),
+  clips:z.array(z.object({
+    id:z.string().uuid(),duration:z.number().min(0.6).max(600),
+    description:z.string().max(650).optional(),
+    moments:z.array(z.object({t:z.number().min(0).max(600),score:z.number().min(0).max(3),
+      x:z.number().min(0).max(1),y:z.number().min(0).max(1),face:z.number().min(0).max(1)})).max(24)
+  })).min(1).max(20)
+});
+
 export async function liveRequest(req: Request, env: Settings, send: typeof fetch = fetch) {
+  const url=new URL(req.url);
+  const origin=req.headers.get('Origin');
+  const cross=origin===pages;
+  const cors = { 'Access-Control-Allow-Origin': pages, 'Vary':'Origin', 'Access-Control-Expose-Headers':'Retry-After' };
+  if(req.method==='OPTIONS'){
+    const method=req.headers.get('access-control-request-method');
+    const allowed=method==='POST'?writePaths:method==='GET'?readPaths:[];
+    const headers=req.headers.get('access-control-request-headers');
+    if(!cross || !allowed.includes(url.pathname) || (headers && headers.split(',').some(h=>h.trim().toLowerCase()!=='content-type')))
+      return json({error:'请求来源或方法不符。'},403);
+    return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
+  }
+  if(origin && origin!==url.origin && !cross) return json({error:'请求来源不符。'},403);
+  const response=await serve(req,env,send);
+  if(cross) for(const [key,value] of Object.entries(cors)) response.headers.set(key,value);
+  else response.headers.set('Vary','Origin');
+  return response;
+}
+
+async function serve(req: Request, env: Settings, send: typeof fetch) {
   try {
     const url = new URL(req.url),
       path = url.pathname,
       post = req.method === 'POST';
-    const allowed = post
-      ? ['/api/unlock', '/api/logout', '/api/search', '/api/analyze-trends', '/api/creation']
-      : ['/api/session', '/api/status', '/api/media'];
+    const allowed = post ? writePaths : readPaths;
     if (!allowed.includes(path) || !['GET', 'POST'].includes(req.method))
       return json({ error: '接口未开放。' }, 404);
     const local = url.protocol === 'http:' && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(url.host);
-    if (post && req.headers.get('origin') !== (local ? 'http://' : 'https://') + url.host)
+    if (post && req.headers.get('origin') !== pages && req.headers.get('origin') !== (local ? 'http://' : 'https://') + url.host)
       return json({ error: '请求来源不符。' }, 403);
-    const attrs = '; HttpOnly; Path=/; SameSite=Strict' + (local ? '' : '; Secure');
-    if (path === '/api/logout')
-      return json({ ok: true }, 200, { 'Set-Cookie': 'pb_access=; Max-Age=0' + attrs });
-    const code = env.PB_ACCESS_CODE,
-      secret = env.PB_SESSION_SECRET;
-    if (!code || code.length < 12 || code.length > 128 || !secret || secret.length < 32 || secret === code)
-      throw offline();
+    const aiKey=env.DEEPSEEK_API_KEY || env.AI_API_KEY;
+    // A dedicated purpose label keeps IP bucket identifiers separate from upstream authentication.
+    const signingKey=env.TAVILY_API_KEY || aiKey;
+    const secret = env.PB_SESSION_SECRET ?? (signingKey && signingKey.length>=24
+      ? hmac(signingKey,'postbridge:quota:v1') : undefined);
+    if (!secret || secret.length < 32) throw offline();
     const count = d1Counter(env.DB);
     const now = Math.floor(Date.now() / 1000),
       minute = Math.floor(now / 60),
       day = Math.floor(now / 86400);
     const address = hmac(secret, req.headers.get('cf-connecting-ip') || 'shared').slice(0, 24);
-    const sign = (claim: string) => hmac(secret, code + '|' + claim);
     async function check(key: string, max: number, ttl = 120) {
       let hits;
       try {
@@ -137,30 +168,21 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
       } catch {
         throw offline();
       }
-      if (hits > max) throw quota();
+      if (hits > max) {
+        const daily = ttl === 172800;
+        const message = key.startsWith('paid:') ? '全站今日付费预算已用完。' :
+          daily ? '全站今日外部调用预算已用完。' : '短时间请求过多，请稍后再试。';
+        throw new Denied(429, message, daily ? 86400 - now % 86400 : 60 - now % 60);
+      }
     }
-    if (path === '/api/unlock') {
-      await check('unlock:' + minute + ':' + address, 5);
-      const body = await input(req, 1024);
-      if (typeof body.code !== 'string' || !equal(hmac(secret, body.code), hmac(secret, code)))
-        throw new Denied(401, '体验码不正确。');
-      const claim = now + 3600 + '.' + randomUUID();
-      return json({ ok: true }, 200, {
-        'Set-Cookie': 'pb_access=' + claim + '.' + sign(claim) + '; Max-Age=3600' + attrs,
-      });
-    }
-    const token = req.headers
-      .get('cookie')
-      ?.match(/(?:^|;\s*)pb_access=(\d{10})\.([a-f0-9-]{36})\.([a-f0-9]{64})(?:;|$)/);
-    if (!token || +token[1] <= now || !equal(token[3], sign(token[1] + '.' + token[2])))
-      throw new Denied(401, '请输入有效体验码。');
-    if (path === '/api/session') return json({ ok: true });
     if (post) {
       await check('ip:' + minute + ':' + address, limit(env.PB_PER_MINUTE, 8));
-      await check('pass:' + token[2], limit(env.PB_SESSION_LIMIT, 20), 7200);
     } else await check('read:' + minute + ':' + address, 180);
-    const body = post ? await input(req, path === '/api/analyze-trends' ? 64000 : 32000) : undefined;
+    const body = post ? await input(req, path === '/api/analyze-trends' || path === '/api/direct' ? 64000 : 32000) : undefined;
     if (path === '/api/search') {
+      if (body.checkedIds !== undefined && (!Array.isArray(body.checkedIds) || body.checkedIds.length > 500 ||
+          !body.checkedIds.every((id:unknown)=>typeof id==='string' && /^\d{15,22}$/.test(id))))
+        throw new Denied(400, '补充检索参数无效。');
       body.platform = 'TikTok';
       body.limit = [100, 200, 300].includes(body.limit) ? body.limit : 100;
     }
@@ -183,18 +205,41 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
       return send(target, {
         ...opts,
         cache: 'no-store',
-        redirect: opts?.redirect === 'manual' ? 'manual' : 'error',
+        // Workers supports manual redirect handling. Never forward credentials to a redirect destination.
+        redirect: 'manual',
         signal: AbortSignal.any([deadline, req.signal, ...(opts?.signal ? [opts.signal] : [])]),
       });
     };
     const settings: Env = {
-      AI_API_KEY: env.AI_API_KEY,
+      AI_API_KEY: aiKey,
       AI_BASE_URL: env.AI_BASE_URL,
       AI_MODEL: env.AI_MODEL,
       TAVILY_API_KEY: env.TAVILY_API_KEY,
       SEARCH_DAILY_LIMIT: env.SEARCH_DAILY_LIMIT,
       TIKTOK_API_URL: env.TIKTOK_API_URL?.startsWith('https://') ? env.TIKTOK_API_URL : undefined,
     };
+    if (path==='/api/direct') {
+      const parsed=directorInput.safeParse(body);
+      if(!parsed.success) return json({error:'素材信息有误，请重新检测。'},400);
+      const {topic,recut,music,script,clips}=parsed.data;
+      try {
+        const plan=await direct({id:'web',topic,recut,references:[]},
+          clips.map((c,i)=>({...c,size:1,name:String(i),type:'video/mp4'})),settings,
+          {ai:true,music,script,fetcher:outbound});
+        const data=JSON.stringify(plan);
+        if([secret,aiKey,env.TAVILY_API_KEY].some(v=>v && data.includes(v))) throw offline();
+        return json({plan});
+      } catch {
+        if(stopped) throw stopped;
+        return json({error:'AI 未返回有效镜头，可关闭 AI 编排后使用本地选段。'},502);
+      }
+    }
+    const key = path === '/api/search' && typeof body.keyword === 'string' && body.keyword.trim()
+      && body.keyword.length <= 120 && !body.supplement
+      ? 'public:' + await digest(JSON.stringify([body.keyword.trim(), body.terms, body.limit, body.checkedIds])) : '';
+    const recent = key && !body.bypassCache ? await fallbackCache.get<DiscoveryData>(key) : null;
+    if (recent && Date.now() - Date.parse(recent.fetchedAt) < 600000)
+      return json({ ...recent, cached: true });
     const api = createAPI({
       cache,
       fetcher: outbound,
@@ -206,7 +251,7 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
       headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': address },
       body: post ? JSON.stringify(body) : undefined,
     });
-    const result = await api(clean, settings);
+    const result = key && body.checkedIds?.length ? new Response(null,{status:503}) : await api(clean, settings);
     if (stopped) throw stopped;
     if (path === '/api/media') {
       const type = result.headers.get('Content-Type') || '';
@@ -216,17 +261,26 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
     }
     const raw = await result.text();
     if (
-      [code, secret, env.AI_API_KEY, env.TAVILY_API_KEY, env.TIKTOK_API_URL].some(
+      [secret, aiKey, env.AI_API_KEY, env.TAVILY_API_KEY, env.TIKTOK_API_URL].some(
         (v) => v && (raw.includes(v) || raw.includes(JSON.stringify(v).slice(1, -1))),
       )
     )
       return json({ error: '服务返回了不可公开的字段。' }, 502);
+    if (key && (result.status >= 500 || (result.ok && !JSON.parse(raw).posts?.length))) {
+      const recovered = await publicSearch(body.keyword.trim(), body.terms, outbound, body.checkedIds);
+      if (stopped) throw stopped;
+      if (recovered) {
+        try { await recordViews(recovered, env.DB); } catch { recovered.warnings.push('未记录播放历史。'); }
+        await fallbackCache.set(key, recovered);
+        return json(recovered);
+      }
+    }
     if (!result.ok && result.status >= 500)
       return json(
         {
           error:
             path === '/api/search'
-              ? '暂时未能取得真实搜索结果，请稍后重试或查看静态案例。'
+              ? '检索源暂未返回可核验的相关原帖。可修改关键词或稍后再试。'
               : '生成服务暂不可用，请联系演示者。',
         },
         result.status,
@@ -245,6 +299,6 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
     return json(data);
   } catch (e) {
     const err = e instanceof Denied ? e : offline();
-    return json({ error: err.message }, err.status, err.status === 429 ? { 'Retry-After': '60' } : {});
+    return json({ error: err.message }, err.status, err.status === 429 ? { 'Retry-After': String(err.retryAfter) } : {});
   }
 }

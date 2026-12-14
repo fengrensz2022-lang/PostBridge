@@ -49,6 +49,8 @@ export type DiscoveryData = {
     queries: string[];
     metadataAvailable: number;
     strategy?: string;
+    checkedIds?: string[];
+    hasMore?: boolean;
   };
 };
 const foodTerms = [

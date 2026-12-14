@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Volume2, Loader2, Film, Check } from 'lucide-react';
+import { showcase } from '../lib/mode';
 import { Button } from './ui';
 
 export const NATURAL_VOICES = [
@@ -104,7 +105,9 @@ export default function TtsVoicePanel({
     onLoading(true);
     setError('');
     try {
-      const r = await fetch('/api/tts/generate', {
+      const r = showcase
+        ? await (await import('../lib/browser-speech')).audition({text,voice,rate},AbortSignal.any([active.signal,AbortSignal.timeout(300000)]))
+        : await fetch('/api/tts/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, voice, rate }),
@@ -164,7 +167,7 @@ export default function TtsVoicePanel({
             onChange={(e) => onVoiceChange(e.target.value)}
             aria-label="选择配音音色"
           >
-            {NATURAL_VOICES.map((v) => (
+            {NATURAL_VOICES.filter(v=>!showcase || v.id.startsWith("kokoro:")).map((v) => (
               <option key={v.id} value={v.id}>
                 {v.label}
               </option>
@@ -222,7 +225,7 @@ export default function TtsVoicePanel({
       </label>
 
       <p className="studio-help">
-        {voice.startsWith('kokoro:')
+        {showcase ? '浏览器本地合成。自定义口播首次需加载约 115 MB 的模型与引擎。' : voice.startsWith('kokoro:')
           ? 'Kokoro 在本地合成，失败时会将口播稿发送到 Edge 云端。'
           : '口播稿将发送到 Edge 云端合成。'}
         {!canApply ? '混音前请先准备有效时间线并连接渲染服务。' : ''}

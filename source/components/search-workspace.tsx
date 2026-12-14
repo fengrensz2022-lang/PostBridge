@@ -1,6 +1,4 @@
 'use client';
-import { demo,showcase,live,asset,casePath } from '../lib/mode';
-import archive from '../public/case/search-archive.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -56,7 +54,7 @@ function pageWindow(current: number, total: number): Array<number | 'ellipsis'> 
 export default function SearchWorkspace() {
   const params = useSearchParams(),
     router = useRouter();
-  const query = demo?'螺蛳粉':params.get('q')?.trim() || '',
+  const query = params.get('q')?.trim() || '',
     mode = params.get('mode') === 'image' ? 'image' : 'text',
     termParam = params.get('terms');
   const [keyword, setKeyword] = useState(query),
@@ -287,6 +285,16 @@ export default function SearchWorkspace() {
       `${base} food travel vlog`,
     ].filter((t) => !data.diagnostics.queries.includes(t));
     try {
+      if (data.diagnostics.strategy === 'public-posts') {
+        const next = await fetchDiscovery(query, data.expandedTerms, false, false, scrapeLimit, controller.signal, data.diagnostics.checkedIds);
+        if (scope !== version.current) return;
+        const merged = new Map(data.posts.map(p=>[p.id,p]));
+        for (const post of next.posts) if (merged.size<scrapeLimit) merged.set(post.id,post);
+        setData({...next, posts:[...merged.values()], diagnostics:{...next.diagnostics,valid:merged.size}});
+        setMoreMessage('本批新增 '+(merged.size-data.posts.length)+' 条，累计 '+merged.size+' 条。');
+        setMoreDone(!next.diagnostics.hasMore || merged.size>=scrapeLimit);
+        return;
+      }
       if (!extra.length) {
         setMoreDone(true);
         return;
@@ -351,7 +359,7 @@ export default function SearchWorkspace() {
                   id="current-keyword"
                   value={keyword}
                   maxLength={120}
-                  readOnly={loading || demo}
+                  readOnly={loading}
                   required
                   placeholder="输入美食关键词"
                   onChange={(e) => {
@@ -373,7 +381,7 @@ export default function SearchWorkspace() {
               <SlidersHorizontal size={15} />
               {filtersOpen ? '收起' : '展开'}筛选 · {selected.length}/3
             </button>
-            <section className="sidebar-section" hidden={demo}>
+            <section className="sidebar-section">
               <h2>检索上限</h2>
               <div className="scrape-limit-group" role="group" aria-label="抓取条数选择">
                 {SCRAPE_LIMITS.map((n) => (
@@ -391,7 +399,7 @@ export default function SearchWorkspace() {
               </div>
               <p className="helper">免登录搜索，数量越多耗时越长。</p>
             </section>
-            <section hidden={demo || !keyword.trim()} className="sidebar-section terms-section">
+            <section hidden={!keyword.trim()} className="sidebar-section terms-section">
               <h2>
                 英文扩展词 <span className="tiny-label">可编辑</span>
               </h2>
@@ -401,7 +409,7 @@ export default function SearchWorkspace() {
                     key={i}
                     aria-label={`英文扩展词 ${i + 1}`}
                     value={term}
-                    readOnly={loading || demo}
+                    readOnly={loading}
                     maxLength={100}
                     placeholder={i === 0 ? '输入英文搜索词' : '可添加相关英文表达'}
                     onChange={(e) =>
@@ -498,12 +506,11 @@ export default function SearchWorkspace() {
               <div className="result-total" aria-live="polite">
                 <strong>{loading ? '…' : posts.length}</strong>
                 <span>条视频</span>
-                {!demo&&<small>上限 {scrapeLimit} 条</small>}
+                <small>上限 {scrapeLimit} 条</small>
               </div>
             )}
           </div>
 
-          {demo && <details className="archive"><summary>查看项目历史检索记录 · {archive.posts.length} 条</summary><p>2026 年 11 月 27 日 10:53（北京时间）Tavily 存档，不含播放量。下方另列 3 条有播放量的样本，双方重合 1 条。</p><ol>{archive.posts.map(p=><li key={p.url}><a href={p.url} rel="noopener noreferrer" target="_blank">{p.url}</a></li>)}</ol></details>}
           {query && data && !loading && posts.length > 0 && (
             <ViralPlaybook
               keyword={query}
@@ -524,7 +531,7 @@ export default function SearchWorkspace() {
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                {!demo && data && !loading && (
+                {data && !loading && (
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -549,7 +556,7 @@ export default function SearchWorkspace() {
                     <option value="views" disabled={!viewsAvailable}>
                       总播放量降序{!viewsAvailable ? ' · 数据积累中' : ''}
                     </option>
-                    <option value="relevance">{demo?'收录顺序':'相关度'}</option>
+                    <option value="relevance">相关度</option>
                     <option value="latest" disabled={!latestAvailable}>
                       最新发布{!latestAvailable ? ' · 无数据' : ''}
                     </option>
@@ -566,7 +573,7 @@ export default function SearchWorkspace() {
             <p className="index-note">
               <Info size={14} />
               <span>
-                {demo?'仅统计三条索引样本，按原站显示值排序。':'仅统计本次检索到的公开视频。'}{data.cached ? '当前显示本地缓存。' : ''}
+                仅统计本次检索到的公开视频。{data.cached ? '当前显示本地缓存。' : ''}
                 {sort === 'growth'
                   ? '增量按间隔 24 ± 1 小时的两次采集计算。'
                   : sort === 'views'
@@ -648,7 +655,7 @@ export default function SearchWorkspace() {
                         selected={selected.some((s) => s.id === p.id)}
                         full={selected.length >= 3}
                         onToggle={() => setSelected((s) => toggleReference(s, p))}
-                        onTranscribe={showcase?undefined:(post) => setTranscribingPost(post)}
+                        onTranscribe={(post) => setTranscribingPost(post)}
                       />
                     ))}
                   </div>
@@ -721,10 +728,10 @@ export default function SearchWorkspace() {
               </>
             )
           )}
-          {!demo && data && !loading && (
+          {data && !loading && (
             <div className="results-bottom">
               <Button variant="outline" disabled={more || moreDone} onClick={loadMore}>
-                {more ? '补充检索中…' : moreDone ? '本轮补充检索已完成' : '加载更多 · 新关键词检索'}
+                {more ? '补充检索中…' : moreDone ? '本轮补充检索已完成' : data.diagnostics.strategy==='public-posts'?'继续核验更多原帖':'加载更多 · 新关键词检索'}
               </Button>
               <span role="status">{moreMessage || '尝试更多英文表达，自动合并重复视频。'}</span>
             </div>

@@ -1,5 +1,4 @@
 'use client';
-import { demo,showcase,live,asset,casePath } from '../lib/mode';
 import { LuosifenDemo } from '../components/luosifen-demo';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,7 +34,7 @@ function NoodleArt() {
 }
 export default function HomePage() {
   const router = useRouter();
-  const [keyword, setKeyword] = useState(demo?'螺蛳粉':'');
+  const [keyword, setKeyword] = useState('');
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
   function search(q: string) {
@@ -60,7 +59,7 @@ export default function HomePage() {
           <div className="pb-entries">
             <section>
               <h2>热点搜索</h2>
-              <p>{demo?'点击拆解爆款，查看 3 条螺蛳粉视频的历史快照。':'看看 TikTok 上的创作者怎么讲这道菜。'}</p>
+              <p>看看 TikTok 上的创作者怎么讲这道菜。</p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -71,7 +70,7 @@ export default function HomePage() {
                   <Search size={19} />
                   <input
                     aria-label="美食关键词"
-                    value={keyword} readOnly={demo}
+                    value={keyword}
                     maxLength={120}
                     placeholder="输入你想拍的菜：如 螺蛳粉、麻辣烫、冰糖葫芦"
                     onChange={(e) => {
@@ -92,7 +91,7 @@ export default function HomePage() {
                 )}
               </form>
               <div className="food-chips">
-                {(demo?['螺蛳粉']:examples).map((q) => (
+                {examples.map((q) => (
                   <button
                     key={q}
                     disabled={pending}
@@ -108,9 +107,9 @@ export default function HomePage() {
             </section>
             <section>
               <h2>一键成片</h2>
-              <p>{showcase?'看 10 段螺蛳粉实拍，如何剪成 18 秒竖屏短片。':'用自己的视频，剪出带英文字幕和口播的竖屏短片。'}</p>
+              <p>用自己的视频，剪出带英文字幕和口播的竖屏短片。</p>
               <div className="pb-paths">
-                {showcase ? <><Link href="/studio"><Scissors/><strong>剪辑时间线</strong><span>载入 10 段实拍或上传视频</span><ArrowUpRight/></Link><Link href="/publish"><Film/><strong>预览成片</strong><span>播放与下载 1080P 视频</span><ArrowUpRight/></Link></> : <><Link href="/studio?mode=recut">
+                <Link href="/studio?mode=recut">
                   <Film />
                   <strong>老片出海</strong>
                   <span>上传一条成片，重剪高光</span>
@@ -122,8 +121,8 @@ export default function HomePage() {
                   <span>上传多段素材，自动编排</span>
                   <ArrowUpRight />
                 </Link>
-              </>} </div>
-              {!showcase && <LuosifenDemo />}
+              </div>
+              <LuosifenDemo />
             </section>
           </div>
         </main>

@@ -1,6 +1,5 @@
 'use client';
-import { demo,showcase,live,asset,casePath } from '../lib/mode';
-import {cachedAnalysis} from '../lib/portfolio';
+import { apiUrl, asset } from '../lib/mode';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -72,7 +71,6 @@ export default function ViralPlaybook({ keyword, posts, opening, onSelectFormula
 
   async function runAnalysis(force = false) {
     if (!samples.length || !keyword) return;
-    if(demo){const saved=cachedAnalysis();setPlaybook(saved);setActiveFormulaId(saved.formulas[0].id);setError('');return;}
     if (!force) {
       try {
         const cached = sessionStorage.getItem(cacheKey);
@@ -97,17 +95,16 @@ export default function ViralPlaybook({ keyword, posts, opening, onSelectFormula
     setNeedsKey(false);
 
     try {
-      const res = await fetch('/api/analyze-trends', {
+      const res = await fetch(apiUrl('/api/analyze-trends'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },
         body: JSON.stringify({ keyword, samples }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(115000)]),
       });
-      if(live && res.status===401)window.dispatchEvent(new Event('pb-expired'));
       const data = await res.json();
       if (controller.signal.aborted) return;
       if (!res.ok) {
-        if (res.status === 503) setNeedsKey(!live);
+        if (res.status === 503) setNeedsKey(true);
         throw new Error(data.error || 'AI 爆款拆解暂未完成，请稍后重试。');
       }
       if (data.mode === 'ai' && data.playbook) {
@@ -205,7 +202,7 @@ export default function ViralPlaybook({ keyword, posts, opening, onSelectFormula
 
           <button
             type="button"
-            className="vp-run-btn" hidden={demo}
+            className="vp-run-btn"
             disabled={loading}
             onClick={() => void runAnalysis(true)}
           >
@@ -245,7 +242,7 @@ export default function ViralPlaybook({ keyword, posts, opening, onSelectFormula
           <AlertCircle size={18} />
           <div>
             <strong>{needsKey ? '配置文本模型后可拆解' : '爆款拆解暂未完成'}</strong>
-            <p>{needsKey ? '模型暂不可用，可直接选择参考进入二创。' : error}</p>
+            <p>{needsKey ? '服务端模型暂不可用。也可直接选择视频进入二创。' : error}</p>
           </div>
           {!needsKey && (
             <button type="button" className="vp-retry-btn" onClick={() => void runAnalysis(true)}>
@@ -267,7 +264,7 @@ export default function ViralPlaybook({ keyword, posts, opening, onSelectFormula
             >
               <Sparkles size={15} />
               <span>爆款手法拆解</span>
-              <em>{demo?'文案与启发':'4 维共性'}</em>
+              <em>4 维共性</em>
             </button>
             <button
               type="button"

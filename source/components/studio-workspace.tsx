@@ -1,4 +1,6 @@
 'use client';
+import {asset,showcase} from '../lib/mode';
+import {creationModes,type CreationMode} from '../lib/creation';
 import { LuosifenDemo } from './luosifen-demo';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
@@ -101,7 +103,8 @@ export default function StudioWorkspace() {
   const [music, setMusic] = useState(true);
   const [recut, setRecut] = useState(false);
   const [useModel, setAI] = useState<boolean | null>(null);
-  const ai = !!status?.ai && (useModel ?? true);
+  const ai = !!status?.ai && (useModel ?? !showcase);
+  const [track,setTrack]=useState<CreationMode>('subtitles');
   const uploadInput = useRef<HTMLInputElement>(null);
   const [linked, setLinked] = useState(true);
   const [voice, setVoice] = useState<string>(NATURAL_VOICES[0].id);
@@ -180,7 +183,7 @@ export default function StudioWorkspace() {
           if (localStorage.getItem('postbridge-last-studio') === cid)
             localStorage.removeItem('postbridge-last-studio');
         } catch {}
-        history.replaceState(null, '', '/studio');
+        history.replaceState(null, '', asset('/studio/'));
         setMessage('原项目已失效，可以重新上传素材或从二创页带入方案。');
       } else setSyncError((e as Error).message);
     } finally {
@@ -249,7 +252,7 @@ export default function StudioWorkspace() {
     id.current = d.id;
     loaded.current = false;
     requestSeq.current++;
-    history.replaceState(null, '', '/studio?creation_id=' + d.id);
+    history.replaceState(null, '', asset('/studio/?creation_id=' + d.id));
     try {
       localStorage.setItem('postbridge-last-studio', d.id);
     } catch {}
@@ -319,7 +322,7 @@ export default function StudioWorkspace() {
   );
   const output = jobs.find((j) => j.kind === 'render' && j.status === 'completed');
   const readyAssets = assets.filter((a) => getInspectStatus(a) === 'done');
-  const preview = selected ? '/api/studio' + path + '/assets/' + selected : output?.output;
+  const preview = selected ? (showcase ? assets.find(a=>a.id===selected)?.src : '/api/studio' + path + '/assets/' + selected) : output?.output;
   const isRenderingUI = rendering || ['一键成片', '提交制作', '混音成片'].includes(busy);
   const blocked = !ready || demoPending || !!busy || rendering || synthesizing || !!syncError;
 
@@ -510,6 +513,7 @@ export default function StudioWorkspace() {
           music,
           ai: smart && ai,
           previewOnly,
+          silent: !autoVoiceover && track==='asmr',
           script: smart ? (!linked ? voiceDraft : c?.result ? originalScript : undefined) : undefined,
           voiceover: autoVoiceover
             ? {
@@ -613,6 +617,7 @@ export default function StudioWorkspace() {
   const tooLong = autoVoiceover && voiceText.trim().length > 2400;
   const currentPlan: EditPlan = {
     ...plan,
+    segments: !autoVoiceover && track==='asmr' ? plan.segments.map(s=>({...s,caption:''})) : plan.segments,
     music: plan.style === 'tiktok' ? music : undefined,
     voiceover:
       autoVoiceover && voiceText.trim()
@@ -905,7 +910,7 @@ export default function StudioWorkspace() {
                       ? '本地渲染服务已断开，请检查启动窗口。恢复连接后会自动同步。'
                       : renderJob?.status === 'queued'
                         ? '正在排队启动本地 FFmpeg 引擎…'
-                        : '正在处理视频和音频，首次加载模型可能较久'}
+                        : '合成期间请保持页面在前台，首次加载模型可能较久'}
                   </p>
                   <div className="studio-progress-bar">
                     <span />
@@ -921,7 +926,7 @@ export default function StudioWorkspace() {
               {!assets.length && !c && !blocked && (
                 <button
                   onClick={() => {
-                    history.replaceState(null, '', recut ? '/studio?mode=clips' : '/studio?mode=recut');
+                    history.replaceState(null, '', asset(recut ? '/studio/?mode=clips' : '/studio/?mode=recut'));
                     setRecut(!recut);
                     setSmart(true);
                     setMessage('');
@@ -943,6 +948,17 @@ export default function StudioWorkspace() {
                     </button>
                   </div>
                 )}
+                {showcase && <label>创作模式
+                  <select value={autoVoiceover?'english':track} onChange={e=>{
+                    const next=e.target.value as CreationMode;
+                    setAutoVoiceover(next==='english');
+                    setTrack(next==='english'?'subtitles':next);
+                    if(next==='asmr')setMusic(false);
+                  }}>
+                    {Object.entries(creationModes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                  </select>
+                  {!autoVoiceover && (track==='chinese'?'请导入含中文口播的原片，保留中文原声并叠加英文字幕。':track==='asmr'?'仅保留现场声，不烧录字幕。':'保留原声，叠加英文字幕。')}
+                </label>}
                 <div className="cut-options">
                   <label>
                     <input
@@ -974,15 +990,15 @@ export default function StudioWorkspace() {
                   <p className="studio-help">
                     {ai
                       ? recut
-                        ? '尝试用本机 Whisper 转写。转写、素材说明与候选切点将交给文本模型决定时长、镜头和英文稿。'
+                        ? '根据素材说明和候选切点编排。网页端不上传原片，也不自动转写。'
                         : '模型根据脚本、素材说明和候选动作选择镜头和时长。'
                       : '本地按画面变化选镜，无英文稿时使用预设短句。' +
-                        (!status?.ai ? '在右上角配置文本模型可启用 AI 编排。' : '')}
+                        (!status?.ai ? '当前无法连接编排模型。' : '')}
                   </p>
                 )}
                 {autoVoiceover && (
                   <p className="studio-help">
-                    {voice.startsWith('kokoro:')
+                    {showcase ? '浏览器使用 Kokoro 合成英文口播，首次自定义配音需下载模型。' : voice.startsWith('kokoro:')
                       ? '本地配音失败时，口播稿会发送至 Edge 云端。'
                       : '口播稿将发送至 Edge 云端。'}
                   </p>
@@ -1298,7 +1314,7 @@ export default function StudioWorkspace() {
             <div className="studio-body">
               <div className="engine" role="status">
                 <i className={status?.renderer ? 'online' : ''} />
-                {status?.renderer ? '本地渲染已连接' : !ready ? '正在连接…' : '等待渲染服务，请检查启动终端'}
+                {status?.renderer ? (showcase?'浏览器渲染已就绪':'本地渲染已连接') : !ready || !status ? '正在连接…' : showcase?'请使用支持视频编码的 Chrome 或 Edge':'等待渲染服务，请检查启动终端'}
               </div>
               <p className="studio-help" role="status">
                 {rendering
@@ -1308,7 +1324,7 @@ export default function StudioWorkspace() {
                   : inspecting
                     ? `还有 ${inspectCount} 段待检测`
                     : latest?.status === 'completed'
-                      ? '已生成 MP4'
+                      ? '已生成视频'
                       : assets.length
                         ? `可用素材 ${readyAssets.length} / ${assets.length}`
                         : '等待添加素材'}
@@ -1328,11 +1344,12 @@ export default function StudioWorkspace() {
                   {latest === output ? '预览与下载' : '查看上次成片'}
                 </Link>
               )}
+              {showcase && <p className="studio-help">本机保存素材与成片，请在本标签页预览并及时下载。清除网站数据会删除本地文件。</p>}
               <h3>拍摄方案</h3>
 
               {c?.luosifenDemo && (
                 <p className="studio-help">
-                  螺蛳粉示例用挑粉开场，穿插浇汤和配菜，最后拍到眼镜起雾。可修改字幕、替换镜头后按时间线导出，或点「一键成片」自动重剪。
+                  V45 螺蛳粉实拍示例使用随包配音。可修改字幕、替换镜头后按时间线导出，或点「一键成片」自动重剪。
                 </p>
               )}
               {!c?.luosifenDemo && !c?.trend && !c?.result && (

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import { liveRequest, recordViews, type Settings } from '../server/live';
 import type { DB } from '../server/studio-store';
-import { cachedAnalysis, cachedDraft, examples, getSnapshot, recipe } from '../lib/portfolio';
+import { cachedAnalysis, cachedDraft, examples, getSnapshot, recipe, snapshot } from '../lib/portfolio';
 import { selectTopSamples } from '../lib/trend-playbook';
 import { emptyBrief } from '../lib/creation';
 import { editPlanSchema } from '../lib/studio';
@@ -41,13 +41,11 @@ function fixture() {
   } as unknown as DB;
   const env: Settings = {
     DB: db,
-    PB_ACCESS_CODE: secret(),
     PB_SESSION_SECRET: secret(),
     AI_API_KEY: secret(),
     AI_MODEL: 'contract',
     AI_BASE_URL: 'https://model.invalid',
   };
-  let cookie = '';
   function request(
     path: string,
     body?: unknown,
@@ -61,7 +59,7 @@ function fixture() {
         method: body ? 'POST' : 'GET',
         headers: {
           origin: from,
-          cookie,
+          'cf-connecting-ip': '192.0.2.1',
           'content-type': 'application/json',
           'X-PB-AI-Base-URL': 'https://client.invalid',
           'X-PB-AI-Key': 'client-override',
@@ -72,26 +70,40 @@ function fixture() {
       upstream,
     );
   }
-  async function unlock() {
-    const res = await request('unlock', { code: env.PB_ACCESS_CODE });
-    assert.equal(res.status, 200);
-    const header = res.headers.get('set-cookie')!;
-    for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Max-Age=3600'])
-      assert.ok(header.includes(flag));
-    cookie = header.split(';')[0];
-    assert.ok(!cookie.includes(env.PB_ACCESS_CODE!));
-  }
-  return { sql, env, request, unlock };
+  return { sql, env, request };
 }
 
-test('Demo separates archived URLs from indexed view samples and preserves evidence', () => {
-  assert.equal(new Set(archive.posts.map((p) => p.url)).size, 59);
-  assert.equal(examples.filter((e) => archive.posts.some((p) => p.url === e.url)).length, 1);
+test('Demo preserves 100 unique posts and ties analysis to the ten highest counts', () => {
+  assert.equal(new Set(archive.posts.map(p => p.url)).size, 59);
+  assert.equal(examples.length, 100);
+  assert.equal(new Set(examples.map(p => p.id)).size, 100);
+  for (const p of examples) {
+    const id = p.id.split(':')[1];
+    assert.equal(p.url, 'https://www.tiktok.com/@' + p.username + '/video/' + id);
+    assert.equal(p.metricsSource, p.url);
+    assert.ok(Number.isSafeInteger(p.viewCount) && p.viewCount! >= 0);
+    assert.ok(Number.isFinite(Date.parse(p.fetchedAt)));
+    assert.equal(p.thumbnail, 'covers/' + id + '.jpg');
+    assert.ok(statSync('public/case/' + p.thumbnail).size > 0);
+  }
   const samples = selectTopSamples(examples);
-  assert.equal(samples.length, 3);
-  assert.equal(cachedAnalysis().formulas.length, 3);
-  for (const t of cachedAnalysis().techniques)
-    assert.ok(t.evidenceIds?.every((id) => examples.some((p) => p.id === id)));
+  const analysis = cachedAnalysis();
+  assert.equal(analysis.sampleCount, 10);
+  assert.deepEqual(analysis.techniques.map(t=>t.evidenceIds.length),[5,6,6,4]);
+  assert.deepEqual(samples.map(s => s.id), snapshot.posts.map(id => 'TikTok:' + id));
+  assert.equal(analysis.topViews, Math.max(...examples.map(p => p.viewCount!)));
+  for (const t of analysis.techniques) {
+    assert.ok(t.evidenceIds.length && t.evidenceIds.every(id => samples.some(p => p.id === id)));
+    assert.equal(t.hitRate, t.evidenceIds.length * 10);
+  }
+  for (const f of analysis.formulas) {
+    const draft = cachedDraft(f.title, examples.slice(0,3));
+    assert.equal(draft.insights.length, 6);
+    assert.ok(draft.insights.every(i => i.analysis.length >= 45 && i.recommendation.length >= 25));
+    assert.ok(draft.insights.some(i => i.basis === 'reference'));
+    assert.equal(draft.culturalGlossary?.length, 4);
+    assert.equal(draft.hookAlternatives?.length, 3);
+  }
 });
 test('10 playable source files and 14 shot recipe use existing assets', () => {
   const plan = editPlanSchema.parse(recipe.plan);
@@ -101,35 +113,27 @@ test('10 playable source files and 14 shot recipe use existing assets', () => {
   for (let i = 1; i <= 10; i++)
     assert.ok(statSync('public/case/clips/' + String(i).padStart(2, '0') + '.mp4').size > 0);
 });
-test('anonymous, cross-origin and non-public routes blocked; code rotation invalidates session', async () => {
+test('Live is public, without session endpoints or cross-origin writes', async () => {
   const f = fixture();
-  assert.equal((await f.request('search', {})).status, 401);
-  assert.equal((await f.request('unlock', {}, undefined, 'https://other.invalid')).status, 403);
-  await f.unlock();
-  assert.equal((await f.request('session')).status, 200);
-  assert.equal((await f.request('studio/status')).status, 404);
-  f.env.PB_ACCESS_CODE = secret();
-  assert.equal((await f.request('session')).status, 401);
+  const status = await f.request('status');
+  assert.equal(status.status, 200);
+  assert.equal(status.headers.has('set-cookie'), false);
+  assert.equal((await f.request('search', {}, undefined, 'https://other.invalid')).status, 403);
+  for (const path of ['session', 'studio/status', 'local-settings', 'unlock', 'logout'])
+    assert.equal((await f.request(path, ['unlock','logout'].includes(path) ? {} : undefined)).status, 404);
 });
 test('invalid security config or unavailable D1 fails closed', async () => {
   const f = fixture();
   f.env.PB_SESSION_SECRET = 'short';
-  assert.equal((await f.request('unlock', {})).status, 503);
+  assert.equal((await f.request('status')).status, 503);
   f.env.PB_SESSION_SECRET = secret();
   f.sql.close();
-  assert.equal((await f.request('unlock', {})).status, 503);
+  assert.equal((await f.request('status')).status, 503);
 });
-test('sixth unlock attempt blocked in one minute', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const f = fixture();
-  for (let n = 0; n < 6; n++)
-    assert.equal((await f.request('unlock', { code: 'bad' })).status, n === 5 ? 429 : 401);
-});
-test('ip, session and total caps each prevent outgoing requests', async () => {
-  for (const key of ['PB_PER_MINUTE', 'PB_SESSION_LIMIT', 'PB_GLOBAL_DAILY_LIMIT'] as const) {
+test('ip and total caps each prevent outgoing requests', async () => {
+  for (const key of ['PB_PER_MINUTE', 'PB_GLOBAL_DAILY_LIMIT'] as const) {
     const f = fixture();
     f.env[key] = '0';
-    await f.unlock();
     let calls = 0;
     const res = await f.request('creation', brief, async () => {
       calls++;
@@ -139,12 +143,12 @@ test('ip, session and total caps each prevent outgoing requests', async () => {
     assert.equal(calls, 0);
   }
 });
-test('Worker controls destination and credentials; paid budget spans sessions', async () => {
+test('Worker controls destination and credentials; paid budget spans requests', async () => {
   const f = fixture();
   f.env.PB_PAID_DAILY_LIMIT = '1';
-  await f.unlock();
   const sent: string[] = [];
   const provider: typeof fetch = async (url, init) => {
+    assert.equal(init?.redirect,'manual');
     sent.push(String(url), new Headers(init?.headers).get('authorization') || '');
     return model(cachedDraft('', []));
   };
@@ -153,13 +157,11 @@ test('Worker controls destination and credentials; paid budget spans sessions', 
   assert.ok(sent[0].startsWith('https://model.invalid/'));
   assert.ok(sent[1] === 'Bearer ' + f.env.AI_API_KEY);
   assert.ok(!(await res.text()).includes(f.env.AI_API_KEY!));
-  await f.unlock();
   assert.equal((await f.request('creation', brief, provider)).status, 429);
   assert.equal(sent.length, 2);
 });
 test('trend contract and provider credential echo rejection', async () => {
   const f = fixture();
-  await f.unlock();
   const res = await f.request(
     'analyze-trends',
     { keyword: '螺蛳粉', samples: selectTopSamples(examples) },
@@ -174,14 +176,13 @@ test('trend contract and provider credential echo rejection', async () => {
 });
 test('TikWM response contract through Live writes observed metrics', async () => {
   const f = fixture();
-  await f.unlock();
   const e = examples[0];
   const res = await f.request('search', { keyword: '螺蛳粉', terms: ['luosifen'], limit: 100 }, async () =>
     Response.json({
       code: 0,
       data: {
         videos: [
-          { video_id: e.id, title: e.title, author: { unique_id: e.username }, play_count: e.viewCount },
+          { video_id: e.id.split(':')[1], title: e.title, author: { unique_id: e.username }, play_count: e.viewCount },
         ],
         hasMore: false,
       },
@@ -251,4 +252,102 @@ test('local project import populates ten videos with matching frames in a dispos
     assert.equal(readFileSync(path).readUInt16BE(),0xffd8);
     assert.equal(readFileSync(path.slice(0,-4)).toString('ascii',4,8),'ftyp');
   }
+});
+
+test('four tracks survive edit, storage and export across three angles', async () => {
+  const { subtitles, localPlan } = await import('../lib/shot-plan');
+  const { parseCreationResult } = await import('../lib/creation');
+  for(const mode of ['subtitles','chinese','english','asmr'] as const) {
+    for (const formula of snapshot.analysis.formulas) {
+      const draft=cachedDraft(formula.title,examples.slice(0,2),mode);
+      const restored=parseCreationResult(JSON.parse(JSON.stringify(draft)),examples);
+      const shots=restored.filming.shots;
+      assert.equal(shots.length,7);
+      assert.ok(shots.every(s=>s.label && s.purpose));
+      assert.ok(shots.every(s=>s.sourceQuote && s.sourceId && s.transition && s.camera && s.scale && s.rationale));
+      assert.equal(shots.at(-1)?.timing.split('–')[1],formula.duration);
+      assert.equal(!!subtitles(shots), mode==='subtitles'||mode==='chinese');
+      assert.equal(shots.some(s=>s.voice),mode==='chinese'||mode==='english');
+      assert.equal(shots.some(s=>s.subtitle),mode==='subtitles'||mode==='chinese');
+      if(mode==='asmr')assert.deepEqual(draft.copy.narration,{target:'',zh:''});
+    }
+    const local=localPlan({...brief,creationMode:mode},examples.slice(0,1));
+    assert.equal(parseCreationResult(local,examples).filming.shots.length,7);
+    const f=fixture();
+    const res=await f.request('creation',{...brief,creationMode:mode},async()=>model(local));
+    assert.equal(res.status,200);
+    assert.equal((await res.json()).result.creationMode,mode);
+  }
+});
+test('public fallback validates topic and video id and never reuses example posts',async()=>{
+  const {publicSearch}=await import('../server/public-search');
+  const fake:typeof fetch=async(target)=>{
+    const u=new URL(String(target));
+    if(u.hostname==='www.bing.com') return new Response('');
+    const id=u.pathname.split('/').pop();
+    const itemStruct={id,desc:'luosifen',author:{uniqueId:'test'},stats:{playCount:123}};
+    const data={__DEFAULT_SCOPE__:{'webapp.video-detail':{itemInfo:{itemStruct}}}};
+    return new Response('<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'+JSON.stringify(data)+'</script>');
+  };
+  assert.equal(await publicSearch('火锅',[],fake),null);
+  const data=await publicSearch('螺蛳粉',[],fake);
+  assert.ok(data?.posts.length && data.posts.every(p=>p.viewCount===123));
+  assert.ok(data.diagnostics.hasMore);
+  const more=await publicSearch('螺蛳粉',[],fake,data.diagnostics.checkedIds);
+  assert.ok(more?.posts.length && more.posts.every(p=>!data.posts.some(r=>r.id===p.id)));
+  assert.equal(await publicSearch('螺蛳粉',[],async()=>new Response('',{status:403})),null);
+  const verify=await publicSearch('单测菜',[],async target=>{
+    const url=new URL(String(target));
+    if(url.hostname==='www.bing.com')return new Response('ourl="https://www.tiktok.com/@fixture/video/7350856994200390958" alt="单测菜"');
+    if(url.hostname==='www.tikwm.com')return Response.json({code:0,data:{id:'7350856994200390958',title:'单测菜',author:{unique_id:'fixture'},play_count:123}});
+    return new Response('<html></html>');
+  });
+  assert.equal(verify?.posts[0].viewCount,123);
+});
+test('no lifetime visitor counter, security burst resets and daily caps are explicit',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()});
+  const f=fixture();
+  for(let minute=0;minute<3;minute++){
+    for(let hit=0;hit<8;hit++)assert.equal((await f.request('creation',brief,async()=>model(cachedDraft('',[])))).status,200);
+    const blocked=await f.request('creation',brief);
+    assert.equal(blocked.status,429);
+    assert.match((await blocked.json()).error,/短时间/);
+    t.mock.timers.tick(60000);
+  }
+  f.env.PB_GLOBAL_DAILY_LIMIT='0';
+  const daily=await f.request('creation',brief);
+  assert.equal(daily.status,429);
+  assert.match((await daily.json()).error,/全站/);
+});
+
+test('Pages preflight and DeepSeek-only production configuration',async()=>{
+  const f=fixture();
+  const from='https://fengrensz2022-lang.github.io';
+  delete f.env.PB_SESSION_SECRET;
+  delete f.env.AI_API_KEY;
+  f.env.DEEPSEEK_API_KEY=secret();
+  const preflight=(origin:string,headers='content-type')=>liveRequest(new Request('https://portfolio.invalid/api/creation',{
+    method:'OPTIONS',headers:{origin,'access-control-request-method':'POST','access-control-request-headers':headers}
+  }),f.env);
+  assert.equal((await preflight(from)).status,204);
+  assert.equal((await preflight(from+'.invalid')).status,403);
+  assert.equal((await preflight(from,'x-pb-ai-key')).status,403);
+  const status=await f.request('status',undefined,undefined,from);
+  assert.equal(status.headers.get('access-control-allow-origin'),from);
+  assert.equal((await status.json()).creation,true);
+  let authorized=false;
+  const r=await f.request('creation',brief,async(_,opts)=>{
+    authorized=new Headers(opts?.headers).get('authorization')==='Bearer '+f.env.DEEPSEEK_API_KEY;
+    return model(cachedDraft('',[]));
+  },from);
+  assert.equal(authorized,true);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('access-control-allow-origin'),from);
+  assert.ok(!(await r.text()).includes(f.env.DEEPSEEK_API_KEY));
+  f.env.PB_PAID_DAILY_LIMIT='1';
+  const id=crypto.randomUUID();
+  const blocked=await f.request('direct',{topic:'螺蛳粉',music:false,recut:true,clips:[{id,duration:10,moments:[]}]},undefined,from);
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.headers.get('access-control-allow-origin'),from);
+  assert.ok(blocked.headers.get('retry-after'));
 });

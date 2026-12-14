@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
+import { asset } from '../lib/mode';
 import { studioRequest } from '../lib/studio';
 
 type DemoProps = {
@@ -37,7 +38,7 @@ export function LuosifenDemo({ disabled = false, inEditor = false, onPendingChan
     try {
       const { id } = await studioRequest('/demo/luosifen', { method: 'POST' });
       // Open a fresh workspace, including when switching from the single-video editor.
-      window.location.assign('/studio?creation_id=' + encodeURIComponent(id));
+      window.location.assign(asset('/studio/?creation_id=' + encodeURIComponent(id)));
     } catch (e) {
       starting.current = false;
       setPending(false);
@@ -49,13 +50,13 @@ export function LuosifenDemo({ disabled = false, inEditor = false, onPendingChan
   return (
     <div className="luosifen-demo">
       <button type="button" onClick={start} disabled={disabled || pending} aria-busy={pending}>
-        <img src="/luosifen-demo.jpg" width="44" height="44" alt="" />
+        <img src={asset("/luosifen-demo.jpg")} width="44" height="44" alt="" />
         <span>
           螺蛳粉 · 10 段实拍
-          <small>{inEditor ? '免上传 · 新建项目 · 18 秒成片' : '免上传，剪成 18 秒短片'}</small>
+          <small>{inEditor ? '免上传 · 新建项目 · 18 秒成片' : '随包英文音轨 · 本机试剪 18 秒短片'}</small>
         </span>
         <strong>
-          {pending ? '载入中' : inEditor ? '一键试剪' : '测试效果'}
+          {pending ? '正在试剪，请保持前台' : inEditor ? '一键试剪' : '测试效果'}
           {pending ? <Loader2 className="spin" size={16} /> : <ArrowUpRight size={16} />}
         </strong>
       </button>

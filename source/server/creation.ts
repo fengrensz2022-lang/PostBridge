@@ -1,5 +1,5 @@
 import {
-  CreationError,
+  creationModes, modeGuides, CreationError,
   validateGrounding,
   parseCreationRequest,
   parseCreationResult,
@@ -34,6 +34,7 @@ export const CREATION_PROMPT = `你是 PostBridge 的跨文化美食短视频创
 受众由 country 指定的国家或地区和 audience 的人群决定，不能用语言代替文化背景。面向该具体人群提出有条件、可测试的表达假设，不要将几条帖子的特点概括为一国普遍喜好。避免贬损或猎奇化饮食文化。保留中文菜名、必要的背景解释和主体性。不得将你自己的文化推断伪装为研究结论。
 filming 的 theme、镜头、节奏和所有分析用中文；所有 target 用用户选定的目标语言（面向美国时采用自然地道的美式口语短视频表达），zh 是对应中文翻译。控制为短视频口播和简短 caption，不要长文章。时间段与用户提供的时长一致；无时长时给出建议时长，必须标为建议。不得承诺流量。
 insights 必须覆盖六个 topic：audience（受众认知）、difference（认知差异）、concepts（概念解释）、barriers（理解障碍）、choices（叙事镜头和措辞）、identity（保留文化特色）。每项 analysis 具体解释约 50–90 中文字，recommendation 给出约 30–60 字可执行调整。basis=reference 时，analysis 只描述引用标题/摘要的可见特征；推荐是由此启发的创作建议而非已证实群体偏好。evidence 引用原始 sourceId 和原样连续 quote（不可翻译、改写或省略），每条 quote 不超过 25 个词/60 个汉字，每个来源累计引用不超过 25 个词/60 个汉字。basis=inference 时 evidence 必须为空，分析直接提出结合目标国家语境的创作假设，依据类型由界面标签说明；无参考时全部为 inference。根据实际可见文本选择依据类型，不必凑引用。limitations 用一句简明文字说明信息来源范围。
+六项分析各回答一个独立问题。结合目标人群和输入原句，指出可能产生的具体误读、背后原因及影响。建议给出可以直接替换的目标语言短句、对应镜头或时间点。choices 说明改写前后的叙事顺序和声音取舍，audience 给出一项可对照验证的假设，identity 说明保留哪些本地称谓及理由。用现有六项展开，无需重复总结。
 额外出海增强字段：
 - hookAlternatives：提供 3 条不同风格的目标语言黄金 3 秒备选 Hook（例如：感官/ASMR冲击、文化反差反转、街头工艺故事），每条含 target 与 zh。
 - culturalGlossary：提炼 2–4 个海外观众可能看不懂的中国食材或风味概念，每项含 term（中文词）、explanation（一句话解释为什么老外看不懂及怎么类比）、badgeText（可直接贴在视频画面上方的超短目标语言角标，42 字符以内，如 "Fermented Bamboo · Tangy & Umami"）。
@@ -47,7 +48,7 @@ insights 必须覆盖六个 topic：audience（受众认知）、difference（�
 结合 references 的实际标题摘要借鉴适合当前主题的表达方式，直接落实到钩子、镜头、节奏及文案。只依据可见文字；信息不足或标题摘要矛盾的参考可跳过，不必逐条解释借鉴方法。
 JSON 结构：
 {"filming":{"theme":"主题与创意","hook":{"target":"开头口播","zh":"中文对照"},"shots":[{"timing":"0–3s（建议）","action":"具体景别、动作、画面","audio":"现场声或口播"}],"pacing":"叙事顺序与节奏理由"},"copy":{"title":{"target":"发布标题","zh":"中文"},"narration":{"target":"简短口播","zh":"中文"},"caption":{"target":"简短 Caption","zh":"中文"},"hashtags":["#相关话题"]},"hookAlternatives":[{"target":"备选Hook 1","zh":"中文对照"}],"culturalGlossary":[{"term":"酸笋","explanation":"老外常误解其气味，可类比发酵泡菜的鲜爽","badgeText":"Fermented Bamboo · Tangy & Umami"}],"insights":[{"topic":"audience","analysis":"分析","recommendation":"具体调整","basis":"inference","evidence":[]}],"limitations":["信息边界"]}
-shots 3–8 条，hashtags 2–8 个，insights 恰好六项且 topic 不重复，limitations 1–6 条。重要防错规则：若某项 insight 使用 basis='reference'，evidence 里的 sourceId 必须严格使用 references 中的 id 原文，且 quote 必须 100% 逐字原样复制该条参考的 title 或 summary 中的连续短句（禁止翻译、禁止改写、禁止加省略号）。只要有丝毫不确定，请直接把该项 insight 的 basis 设为 'inference' 且 evidence 设为 []！`;
+shots 建议 6–7 条，hashtags 2–8 个，insights 恰好六项且 topic 不重复，limitations 1–6 条。重要防错规则：若某项 insight 使用 basis='reference'，evidence 里的 sourceId 必须严格使用 references 中的 id 原文，且 quote 必须 100% 逐字原样复制该条参考的 title 或 summary 中的连续短句（禁止翻译、禁止改写、禁止加省略号）。只要有丝毫不确定，请直接把该项 insight 的 basis 设为 'inference' 且 evidence 设为 []！`;
 
 export async function generateCreation(
   raw: unknown,
@@ -86,8 +87,14 @@ export async function generateCreation(
       503,
       'AI 创作尚未配置。请在项目服务端环境变量中设置 AI_API_KEY、AI_BASE_URL 和 AI_MODEL，并重新部署。当前不会生成模板结果。',
     );
+  const director = !action && input.creationMode ? [
+    '本轮创作模式优先于通用口播示例。' + creationModes[input.creationMode] + '。' + modeGuides[input.creationMode],
+    '为中国创作者写中文导演手册。每个建议说清借鉴哪条标题的表达、如何换成自己的菜、为什么适合目标人群。不要推断参考视频画面。开场 zh 先写画面动作，target 为辅助文案。',
+    'filming.shots 写 6 至 7 个连续镜头，每镜增加 label（简短镜头名）、purpose（简短叙事目的），结合内容选择产品展示、真实体验或文化探索的叙事顺序，不虚构反应或地域事实。timing 使用 0–2s 格式，从零开始不重叠。每镜填写 action 画面、scale 景别、camera 运镜、audio 现场声和混音、transition 转场、rationale 借鉴方法或原创理由。参考时附所选 sourceId、sourceQuote 短原句，否则不填引用。',
+    '英文字幕模式在 shot.subtitle 写英文短字幕，中文口播在 shot.voice 写中文，AI英文配音在 shot.voice 写英文。停顿可留空。ASMR 两者均空且用动作与声音描述开场。copy.narration 在无口播时留空。发布文案用所选语言。'
+  ].join('\n') : '';
   const messages = [
-    { role: 'system', content: prompt },
+    { role: 'system', content: prompt + '\n' + director },
     { role: 'user', content: JSON.stringify({ ...input, ...(action ? { action, context } : {}) }) },
   ];
   const signal = AbortSignal.timeout(90000);
@@ -154,7 +161,16 @@ export async function generateCreation(
           throw new CreationError(502, '本次口播未有效缩短，原稿已保留，请再试一次。');
         return { mode: 'ai', action: action as PartialAction, value, generatedAt: new Date().toISOString() };
       }
-      const result = parseCreationResult(JSON.parse(cleanContent), input.references);
+      const rawPlan = JSON.parse(cleanContent);
+      if (input.creationMode) rawPlan.creationMode = input.creationMode;
+      const result = parseCreationResult(rawPlan, input.references);
+      if (input.creationMode) {
+        const shots = result.filming.shots;
+        if (shots.length < 6 || shots.length > 7 || shots.some(s => !s.scale || !s.camera || !s.transition || !s.rationale)
+          || (['subtitles','chinese'].includes(input.creationMode) && !shots.some(s => s.subtitle))
+          || (['english','chinese'].includes(input.creationMode) && !shots.some(s => s.voice)))
+          throw new CreationError(502,'分镜需补齐景别、运镜、转场、借鉴依据和所选模式的字幕或配音。');
+      }
       validateGrounding(result, input);
       return { mode: 'ai', result, generatedAt: new Date().toISOString() };
     } catch (e) {
