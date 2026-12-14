@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: postbridge-tiktok-v45
+    runtime: docker
+    plan: free
+    branch: v45-tiktok-render
+    rootDir: tiktok-api-server
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: off

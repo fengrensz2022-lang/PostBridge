@@ -3,6 +3,7 @@ import { matchAssets } from './studio-agent';
 import { direct } from './director';
 import { createHmac } from 'node:crypto';
 import { createAPI, type Env } from './api';
+import { isAllowedSelfHostedUrl } from './selfhosted-tiktok';
 import { publicSearch } from './public-search';
 import { MemoryCache, digest } from './cache';
 import { searchViaTikwm } from './tikwm-search';
@@ -213,13 +214,16 @@ async function serve(req: Request, env: Settings, send: typeof fetch) {
         signal: AbortSignal.any([deadline, req.signal, ...(opts?.signal ? [opts.signal] : [])]),
       });
     };
+    const upstream=env.TIKTOK_API_URL?.trim();
+    if(path==='/api/search' && upstream && (!upstream.startsWith('https://') || !isAllowedSelfHostedUrl(upstream) || new URL(upstream).origin===url.origin))
+      return json({error:'TikTok 服务需配置独立的 HTTPS API 地址。'},503);
     const settings: Env = {
       AI_API_KEY: aiKey,
       AI_BASE_URL: env.AI_BASE_URL,
       AI_MODEL: env.AI_MODEL,
-      TAVILY_API_KEY: env.TAVILY_API_KEY,
+      TAVILY_API_KEY: path==='/api/search' ? undefined : env.TAVILY_API_KEY,
       SEARCH_DAILY_LIMIT: env.SEARCH_DAILY_LIMIT,
-      TIKTOK_API_URL: env.TIKTOK_API_URL?.startsWith('https://') ? env.TIKTOK_API_URL : undefined,
+      TIKTOK_API_URL: upstream?.startsWith('https://') ? upstream : undefined,
     };
     if (path==='/api/direct') {
       const parsed=directorInput.safeParse(body);
@@ -239,7 +243,7 @@ async function serve(req: Request, env: Settings, send: typeof fetch) {
         return json({error:'AI 未返回有效镜头，可关闭 AI 编排后使用本地选段。'},502);
       }
     }
-    const key = path === '/api/search' && typeof body.keyword === 'string' && body.keyword.trim()
+    const key = !upstream && path === '/api/search' && typeof body.keyword === 'string' && body.keyword.trim()
       && body.keyword.length <= 120 && !body.supplement
       ? 'public:' + await digest(JSON.stringify([body.keyword.trim(), body.terms, body.limit, body.checkedIds])) : '';
     const recent = key && !body.bypassCache ? await fallbackCache.get<DiscoveryData>(key) : null;
@@ -280,6 +284,8 @@ async function serve(req: Request, env: Settings, send: typeof fetch) {
         return json(recovered);
       }
     }
+    if(path==='/api/search' && upstream && result.status>=500)
+      return json({error:'自托管 TikTok 检索服务暂未返回有效结果，请稍后重试。'},result.status);
     if (!result.ok && result.status >= 500)
       return json(
         {

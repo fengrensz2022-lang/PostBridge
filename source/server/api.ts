@@ -113,7 +113,7 @@ export function createAPI(
     limiter = options.limiter || new Limiter();
   const inflight = new Map<string, Promise<SearchData>>();
   const discoveryInflight = new Map<string, Promise<DiscoveryData>>();
-  async function discovery(body: Record<string, unknown>, env: Env) {
+  async function discovery(body: Record<string, unknown>, env: Env, viewer: string) {
     const keyword = typeof body.keyword === 'string' ? body.keyword.trim() : '';
     if (!keyword || keyword.length > 120) throw new ApiError(400, '请输入 1–120 字的美食关键词。');
     let terms: string[];
@@ -129,64 +129,50 @@ export function createAPI(
       Number.isFinite(rawLimit) && rawLimit >= 20 ? Math.min(300, Math.round(rawLimit)) : 100;
     const fallbackNotes: string[] = [];
 
-    // 0) Self-hosted zero-login TikTok REST API (sangzun-han/Tiktok-Api or Evil0ctal/Douyin_TikTok_Download_API)
-    if (env.TIKTOK_API_URL && body.supplement !== true) {
-      const shKey = await digest(
-        JSON.stringify([
-          'tiktok-selfhosted-v1',
-          env.TIKTOK_API_URL,
-          keyword.toLowerCase(),
-          terms.map((t) => t.toLowerCase()),
-          targetLimit,
-        ]),
-      );
-      const shSaved = bypass ? null : await cache.get<DiscoveryData>(shKey);
-      if (shSaved && shSaved.posts.length > 0) {
-        let posts = shSaved.posts;
-        try {
-          posts = await snapshotPosts(env.DB, posts);
-        } catch {}
-        return { ...shSaved, posts, cached: true };
+    if (env.TIKTOK_API_URL) {
+      const base = isAllowedSelfHostedUrl(env.TIKTOK_API_URL);
+      if (!base) throw new ApiError(503, '请核对服务端 TikTok API 的服务根地址。');
+      const supplement = body.supplement === true;
+      const namespace = ['tiktok-hosted-v2', base, keyword.toLowerCase(), targetLimit];
+      const cacheKey = await digest(JSON.stringify([...namespace, terms]));
+      const batchKey = await digest(JSON.stringify([...namespace, 'batch', viewer]));
+      const checked = Array.isArray(body.checkedIds)
+        ? body.checkedIds.filter((id): id is string => typeof id === 'string' && /^\d{10,25}$/.test(id)).slice(0,500) : [];
+      const continuation = supplement || checked.length>0;
+      const ttl = 10 * 60_000;
+      if (!continuation && !bypass) {
+        const saved = await cache.get<DiscoveryData>(cacheKey);
+        if (saved && saved.posts.length>=targetLimit && Date.now()-Date.parse(saved.fetchedAt)<ttl) {
+          await cache.set(batchKey,{ids:saved.posts.map(p=>p.id),at:Date.now()});
+          return {...saved,cached:true,diagnostics:{...saved.diagnostics,requests:0,cacheHits:1}};
+        }
       }
-      const shRes = await searchViaSelfHostedTikTok(env.TIKTOK_API_URL, keyword, terms, targetLimit, fetcher);
-      if (shRes.ok && shRes.posts.length > 0) {
-        let posts = shRes.posts;
-        try {
-          posts = await snapshotPosts(env.DB, posts);
-        } catch {}
-        const metaAvail = posts.filter((p) => p.metadataStatus === 'available').length;
-        const out: DiscoveryData = {
-          posts,
-          expandedTerms: terms,
-          fetchedAt: new Date().toISOString(),
-          cached: false,
-          warnings: [],
-          pendingResults: [],
-          diagnostics: {
-            raw: shRes.totalFetched || posts.length,
-            filtered: 0,
-            duplicates: 0,
-            pending: 0,
-            valid: posts.length,
-            requests: 1,
-            cacheHits: 0,
-            queries: [shRes.queryUsed],
-            metadataAvailable: metaAvail,
-            strategy: 'selfhosted',
-          },
-        };
-        await cache.set(shKey, out);
-        console.info('PostBridge selfhosted search ok', {
-          provider: shRes.provider,
-          keyword,
-          query: shRes.queryUsed,
-          targetLimit,
-          count: posts.length,
-          views: posts.filter((p) => typeof p.viewCount === 'number').length,
-        });
-        return out;
-      }
-      if (!shRes.ok) fallbackNotes.push(shRes.reason);
+      // Older V45 clients send supplement and new terms without listing the first page IDs.
+      const prior = supplement && !bypass ? await cache.get<{ids:string[];at:number}>(batchKey) : null;
+      const exclude = new Set(checked);
+      if (prior && Date.now()-prior.at<ttl) for(const id of prior.ids)exclude.add(id.replace(/^TikTok:/,''));
+      const remaining=targetLimit-exclude.size;
+      const result = remaining>0 ? await searchViaSelfHostedTikTok(
+        base, keyword, terms, remaining, fetcher, [...exclude],
+      ) : null;
+      if(result && !result.ok)throw new ApiError(502,result.reason);
+      let posts=result?.posts || [];
+      try { posts=await snapshotPosts(env.DB,posts); } catch {}
+      const ids=[...exclude,...posts.map(p=>p.id.replace(/^TikTok:/,''))];
+      const out: DiscoveryData = {
+        posts,expandedTerms:terms,fetchedAt:new Date().toISOString(),cached:false,
+        warnings:ids.length<targetLimit ? ['本次共核验 '+ids.length+' 条不同视频，实际数量取决于上游可用结果。'] : [],
+        pendingResults:[],
+        diagnostics:{
+          raw:result?.totalFetched??0,filtered:result?.filtered??0,duplicates:result?.duplicates??0,
+          pending:0,valid:posts.length,requests:result?.requests??0,cacheHits:0,
+          queries:result?.queries??[],metadataAvailable:posts.filter(p=>p.metadataStatus==='available').length,
+          strategy:'selfhosted',checkedIds:ids,hasMore:ids.length<targetLimit && posts.length>0,
+        },
+      };
+      if (!continuation && posts.length===targetLimit) await cache.set(cacheKey,out);
+      await cache.set(batchKey,{ids,at:Date.now()});
+      return out;
     }
 
     const runTikwm = async (): Promise<DiscoveryData | null> => {
@@ -1027,7 +1013,7 @@ export function createAPI(
       if (url.pathname === '/api/analyze-trends')
         return json(await analyzeViralPlaybook(body, env, fetcher, limiter));
       const agent = new Orchestrator({
-        search_tiktok: (input) => discovery(input, env),
+        search_tiktok: (input) => discovery(input, env, ip),
         generate_script: (input) => generateCreation(input, env, fetcher, limiter),
       });
       return json(

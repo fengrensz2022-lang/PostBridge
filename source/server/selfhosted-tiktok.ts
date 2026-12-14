@@ -1,10 +1,10 @@
 import { cleanText, inspectURL } from './filter';
-import { detectLanguage } from './tiktok';
+import { detectLanguage, isFoodRelevant } from './tiktok';
 import { safeImage } from './tiktok-media';
 import type { TikTokPost } from '../lib/discovery';
 
 export type SelfHostedTikTokResult =
-  | { ok: true; posts: TikTokPost[]; queryUsed: string; totalFetched: number; provider: string }
+  | { ok: true; posts: TikTokPost[]; queryUsed: string; totalFetched: number; provider: string; requests: number; queries: string[]; duplicates: number; filtered: number }
   | { ok: false; reason: string };
 
 function asObj(v: unknown): Record<string, unknown> | null {
@@ -55,15 +55,16 @@ export function extractSelfHostedItems(payload: unknown): {
     for (const entry of root.data) pushCandidate(entry);
   }
 
-  const rawCursor = scope.cursor ?? scope.next_cursor ?? scope.offset ?? root.cursor ?? null;
+  // An echoed offset is not a next-page token.
+  const rawCursor = scope.next_cursor ?? scope.nextCursor ?? root.next_cursor ?? root.nextCursor ?? scope.cursor ?? root.cursor ?? null;
   const nextCursor =
-    typeof rawCursor === 'number' || (typeof rawCursor === 'string' && rawCursor.trim()) ? rawCursor : null;
+    Number.isSafeInteger(rawCursor) && typeof rawCursor === 'number' || (typeof rawCursor === 'string' && rawCursor.trim()) ? (typeof rawCursor==='string'?rawCursor.trim():rawCursor) : null;
 
   const rawHasMore = scope.hasMore ?? scope.has_more ?? root.hasMore ?? root.has_more;
   const hasMore =
-    rawHasMore === true || rawHasMore === 1 || rawHasMore === '1'
+    rawHasMore === 'true' || rawHasMore === true || rawHasMore === 1 || rawHasMore === '1'
       ? true
-      : rawHasMore === false || rawHasMore === 0 || rawHasMore === '0'
+      : rawHasMore === 'false' || rawHasMore === false || rawHasMore === 0 || rawHasMore === '0'
         ? false
         : Boolean(nextCursor);
 
@@ -71,6 +72,7 @@ export function extractSelfHostedItems(payload: unknown): {
   const searchId =
     (typeof logPb?.impr_id === 'string' && logPb.impr_id.trim()) ||
     (typeof scope.search_id === 'string' && scope.search_id.trim()) ||
+    (typeof root.search_id === 'string' && root.search_id.trim()) ||
     undefined;
 
   return { items, nextCursor, hasMore, searchId };
@@ -85,7 +87,10 @@ export function normalizeSelfHostedItems(
 
   for (let i = 0; i < rawItems.length; i++) {
     const r = rawItems[i];
-    const id = String(r.id ?? r.aweme_id ?? r.video_id ?? '').trim();
+    const rawId=r.id ?? r.aweme_id ?? r.video_id;
+    if(typeof rawId==='number' && !Number.isSafeInteger(rawId))continue;
+    const id=String(rawId ?? '').trim();
+    if (r.imagePost || r.image_post_info || r.isAd === true) continue;
     const author = asObj(r.author);
     const video = asObj(r.video);
     const stats = asObj(r.stats) || asObj(r.statsV2) || asObj(r.statistics);
@@ -95,7 +100,7 @@ export function normalizeSelfHostedItems(
       (author && typeof author.unique_id === 'string' && author.unique_id.trim()) ||
       '';
 
-    if (!id || !/^\d{10,25}$/.test(id) || !uniqueId) continue;
+    if (!id || !/^\d{10,25}$/.test(id) || !/^[a-zA-Z0-9._]{1,40}$/.test(uniqueId)) continue;
     const link = inspectURL(`https://www.tiktok.com/@${uniqueId}/video/${id}`);
     if (!link || link.platform !== 'TikTok' || seen.has(link.identity)) continue;
     seen.add(link.identity);
@@ -125,7 +130,7 @@ export function normalizeSelfHostedItems(
 
     const rawCt = Number(r.createTime ?? r.create_time ?? 0);
     const publishedAt =
-      Number.isFinite(rawCt) && rawCt > 1_000_000_000 ? new Date(rawCt * 1000).toISOString() : undefined;
+      Number.isFinite(rawCt) && rawCt > 1_000_000_000 && rawCt < 10_000_000_000 ? new Date(rawCt * 1000).toISOString() : undefined;
 
     const authorName = cleanText(author?.nickname || uniqueId, 120) || undefined;
 
@@ -163,7 +168,9 @@ export function normalizeSelfHostedItems(
 export function isAllowedSelfHostedUrl(raw: string): string | null {
   try {
     const u = new URL(raw.trim());
-    if (u.protocol === 'https:') return u.origin + u.pathname.replace(/\/$/, '');
+    if (u.username || u.password || u.search || u.hash ||
+        /(^|\.)(github\.com|githubusercontent\.com|github\.io|github\.dev|githubassets\.com)$/i.test(u.hostname.replace(/\.$/,''))) return null;
+    if (u.protocol === 'https:') return u.origin + u.pathname.replace(/\/+$/, '');
     if (u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')) {
       return u.origin + u.pathname.replace(/\/$/, '');
     }
@@ -194,6 +201,7 @@ export async function searchViaSelfHostedTikTok(
   terms: string[],
   limit = 100,
   fetcher: typeof fetch = fetch,
+  exclude: string[] = [],
 ): Promise<SelfHostedTikTokResult> {
   const baseUrl = isAllowedSelfHostedUrl(baseUrlRaw);
   if (!baseUrl) {
@@ -203,135 +211,109 @@ export async function searchViaSelfHostedTikTok(
     };
   }
 
-  const targetLimit = Math.max(20, Math.min(300, Math.round(limit)));
-  const englishTerms = terms.filter((t) => /[a-zA-Z]{2,}/.test(t));
-  const queries = [...new Set([...englishTerms.slice(0, 4), keyword.trim()].filter(Boolean))];
-  const deadline = Date.now() + 90_000;
-
-  const rawById = new Map<string, Record<string, unknown>>();
-  const usedQueries: string[] = [];
-  let detectedProvider: 'sangzun' | 'evil0ctal' | null = null;
+  const targetLimit = Math.max(1, Math.min(300, Math.round(limit)));
+  const queries = [...new Set([keyword, ...terms].map(q => q.trim()).filter(q => q && !q.startsWith('#')))];
+  const tags = [...new Set([...terms.filter(t => t.startsWith('#')), keyword, ...terms]
+    .map(toHashtagSlug).filter(t => t.length >= 2 && t.length <= 32))];
+  const renderHost = new URL(baseUrl).hostname.endsWith('.onrender.com');
+  const luosifen = /螺[蛳螄丝狮]粉|luo\s?sh?i\s?fen|snail.{0,30}noodle/i.test(keyword);
+  const deadline = Date.now() + 94_000;
+  const seen = new Set(exclude.map(id => id.replace(/^TikTok:/, '')));
+  const valid = new Map<string, TikTokPost>();
+  const usedQueries = new Set<string>();
+  let provider: 'sangzun' | 'evil0ctal' = 'sangzun';
+  let requests = 0, raw = 0, duplicates = 0, filtered = 0;
+  let skipGeneral = false, skipTags = false, stop = false;
   let lastError = '';
+  const available = () => !stop && requests < 32 && Date.now() < deadline && valid.size < targetLimit;
 
-  const ingest = (items: Record<string, unknown>[]) => {
-    let added = 0;
-    for (const item of items) {
-      const id = String(item.id ?? item.aweme_id ?? item.video_id ?? '').trim();
-      if (id && !rawById.has(id)) {
-        rawById.set(id, item);
-        added++;
+  // Each term owns a cursor chain. Only advance to a cursor supplied by that endpoint.
+  type Chain = { term: string; tag: boolean; cursor: string; searchId?: string; visited: Set<string> };
+  function chain(term:string,tag:boolean):Chain { return {term,tag,cursor:'0',visited:new Set()}; }
+  const general = queries.map(q=>chain(q,false));
+  const hashtags = tags.map(tag=>chain(tag,true));
+  async function page(c: Chain) {
+    if (c.visited.has(c.cursor) || (c.tag ? skipTags || provider==='evil0ctal' : skipGeneral)) return false;
+    c.visited.add(c.cursor);
+    usedQueries.add((c.tag ? '#' : '') + c.term);
+    const term=encodeURIComponent(c.term);
+    const path = c.tag
+      ? '/tiktok/challenge/' + term + '/videos?count=30&cursor=' + c.cursor
+      : provider==='evil0ctal'
+        ? '/api/tiktok/web/fetch_search_video?keyword='+term+'&count=20&offset='+c.cursor
+        : '/tiktok/search/general?keyword='+term+'&count=30&offset='+c.cursor+
+          (c.searchId ? '&searchId='+encodeURIComponent(c.searchId) : '');
+    try {
+      // Render Free may be waking up on the first request. Bound the entire search as well.
+      const ms=Math.max(1,Math.min(deadline-Date.now(),requests===0 && renderHost?75000:23000));
+      requests++;
+      const res=await fetcher(baseUrl+path,{method:'GET',headers:{Accept:'application/json'},
+        redirect:'manual',signal:AbortSignal.timeout(ms)});
+      if(!res.ok) {
+        lastError='HTTP '+res.status;
+        if (res.status===429) {
+          const error=await res.json().catch(()=>null) as {error?:{kind?:string}}|null;
+          if(error?.error?.kind==='UPSTREAM_THROTTLED' && !res.headers.has('Retry-After')){
+            if(c.tag) skipTags=true; else skipGeneral=true;
+          } else stop=true;
+        } else if (res.status===404 && requests===1 && !c.tag) {
+          provider='evil0ctal';
+          c.visited.clear();
+          return true;
+        } else if(res.status===401||res.status===403) stop=true;
+        return false;
       }
+      const result=extractSelfHostedItems(await res.json());
+      const posts=normalizeSelfHostedItems(result.items);
+      raw+=result.items.length;
+      filtered+=result.items.length-posts.length;
+      for(const post of posts) {
+        // Hashtag feeds can contain unrelated recommendations. Only count verifiable matches.
+        if ((luosifen || c.tag) && !isFoodRelevant(keyword,terms,post.title,post.summary) &&
+            !(luosifen && /螺狮粉|罗狮粉|luo[ -]?shi[ -]?fen|bún ốc liễu châu/i.test(post.summary))) {
+          filtered++;
+          continue;
+        }
+        const id=post.id.replace(/^TikTok:/,'');
+        if(seen.has(id)){duplicates++; continue;}
+        seen.add(id);
+        post.score=Math.max(0.05,1-valid.size*0.0025);
+        valid.set(id,post);
+        if(valid.size>=targetLimit) break;
+      }
+      if(!result.hasMore || result.nextCursor===null) return false;
+      const next=String(result.nextCursor);
+      if(c.visited.has(next) || !(c.tag?/^-?\d+$/:/^\d+$/).test(next))return false;
+      if(!c.tag && provider==='sangzun'){
+        c.searchId ||= result.searchId;
+        if(!c.searchId)return false;
+      }
+      c.cursor=next;
+      return true;
+    } catch {
+      lastError='请求超时或响应格式错误';
+      return false;
     }
-    return added;
+  }
+  // Explore the main term, the explicit hashtag and translations before deepening each chain.
+  const queue:Chain[]=[];
+  for(let i=0; i<Math.max(queries.length,hashtags.length);i++){
+    if(general[i])queue.push(general[i]);
+    if(hashtags[i])queue.push(hashtags[i]);
+  }
+  while(available() && queue.length){
+    const c=queue.shift()!;
+    if(!await page(c)) continue;
+    // Prefer established feeds. A page of duplicates can still lead to new posts.
+    if(c.visited.size<3 || (c.tag && skipGeneral))queue.unshift(c);
+    else queue.push(c);
+  }
+  if(!valid.size && (!exclude.length || (!!lastError && !raw)))return {
+    ok:false, reason:'自托管 TikTok 服务暂无有效视频'+(lastError?'（'+lastError+'）':''),
   };
-
-  // Phase 1: Keyword search (/tiktok/search/general with offset+searchId, or Evil0ctal fallback)
-  for (const q of queries) {
-    if (rawById.size >= targetLimit || Date.now() >= deadline) break;
-    usedQueries.push(q);
-    let cursor: string | number = 0;
-    let searchId = '';
-
-    for (let page = 0; page < 5; page++) {
-      if (rawById.size >= targetLimit || Date.now() >= deadline) break;
-      const providersToTry: Array<'sangzun' | 'evil0ctal'> = detectedProvider
-        ? [detectedProvider]
-        : ['sangzun', 'evil0ctal'];
-
-      let pageItems: Record<string, unknown>[] = [];
-      let nextCursor: string | number | null = null;
-      let hasMore = false;
-
-      for (const prov of providersToTry) {
-        const url =
-          prov === 'sangzun'
-            ? `${baseUrl}/tiktok/search/general?keyword=${encodeURIComponent(q)}&count=30&offset=${encodeURIComponent(String(cursor))}${searchId ? `&searchId=${encodeURIComponent(searchId)}` : ''}`
-            : `${baseUrl}/api/tiktok/web/fetch_search_video?keyword=${encodeURIComponent(q)}&count=20&offset=${encodeURIComponent(String(cursor))}`;
-        try {
-          const res = await fetcher(url, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            signal: AbortSignal.timeout(18_000),
-          });
-          if (!res.ok) {
-            lastError = `${prov} HTTP ${res.status}`;
-            continue;
-          }
-          const json = await res.json();
-          const extracted = extractSelfHostedItems(json);
-          if (extracted.items.length > 0) {
-            detectedProvider = prov;
-            pageItems = extracted.items;
-            nextCursor = extracted.nextCursor;
-            hasMore = extracted.hasMore;
-            if (!searchId && extracted.searchId) searchId = extracted.searchId;
-            break;
-          }
-        } catch (err: unknown) {
-          lastError = `${prov}: ${err instanceof Error ? err.message : String(err)}`;
-        }
-      }
-
-      if (!pageItems.length) break;
-      const added = ingest(pageItems);
-      if (!hasMore || nextCursor === null || String(nextCursor) === String(cursor) || added === 0) break;
-      cursor = nextCursor;
-    }
-  }
-
-  // Phase 2: Hashtag top-up via sangzun-han/Tiktok-Api (/tiktok/challenge/:tag/videos) to reach 100-300 items reliably
-  if (rawById.size < targetLimit && Date.now() < deadline && detectedProvider !== 'evil0ctal') {
-    const tags = [
-      ...new Set(queries.map(toHashtagSlug).filter((t) => t.length >= 2 && t.length <= 32)),
-    ].slice(0, 3);
-    for (const tag of tags) {
-      if (rawById.size >= targetLimit || Date.now() >= deadline) break;
-      let cursor: string | number = 0;
-      for (let page = 0; page < 4; page++) {
-        if (rawById.size >= targetLimit || Date.now() >= deadline) break;
-        const url = `${baseUrl}/tiktok/challenge/${encodeURIComponent(tag)}/videos?count=30&cursor=${encodeURIComponent(String(cursor))}`;
-        try {
-          const res = await fetcher(url, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            signal: AbortSignal.timeout(18_000),
-          });
-          if (!res.ok) break;
-          const json = await res.json();
-          const extracted = extractSelfHostedItems(json);
-          if (!extracted.items.length) break;
-          detectedProvider = 'sangzun';
-          const added = ingest(extracted.items);
-          if (
-            !extracted.hasMore ||
-            extracted.nextCursor === null ||
-            String(extracted.nextCursor) === String(cursor) ||
-            added === 0
-          )
-            break;
-          cursor = extracted.nextCursor;
-        } catch {
-          break;
-        }
-      }
-    }
-  }
-
-  const posts = normalizeSelfHostedItems([...rawById.values()]).slice(0, targetLimit);
-  if (!posts.length) {
-    return {
-      ok: false,
-      reason: lastError
-        ? `自托管免登录 API 暂未返回数据（${lastError.slice(0, 90)}）`
-        : '自托管免登录 API 本次未返回视频',
-    };
-  }
-
   return {
-    ok: true,
-    posts,
-    queryUsed: usedQueries.join(' + '),
-    totalFetched: rawById.size,
-    provider: detectedProvider === 'evil0ctal' ? 'Douyin_TikTok_Download_API' : 'sangzun-han/Tiktok-Api',
+    ok:true, posts:[...valid.values()], queryUsed:[...usedQueries].join(' + '),
+    totalFetched:raw,requests,duplicates,filtered,queries:[...usedQueries],
+    provider:String(provider) === 'evil0ctal' ? 'Douyin_TikTok_Download_API' : 'sangzun-han/Tiktok-Api',
   };
 }
