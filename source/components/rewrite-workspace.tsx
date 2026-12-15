@@ -1,6 +1,6 @@
 'use client';
 import { mediaSrc, selectedCover } from '../lib/reference-cover';
-import { apiUrl, asset } from '../lib/mode';
+import { apiUrl, asset, showcase } from '../lib/mode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -403,7 +403,7 @@ export default function RewriteWorkspace() {
     const refs = sourcePayload(references),
       fingerprint = creationFingerprint(effectiveBrief, references);
     try {
-      const r = await fetch(apiUrl('/api/creation'), {
+      const r = await fetch(apiUrl('/api/creation')+(showcase?'?wait=1':''), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },
         body: JSON.stringify({
@@ -436,7 +436,7 @@ export default function RewriteWorkspace() {
       });
       const data = await r.json().catch(() => null);
       if (!data) throw Error('生成服务响应异常，请检查连接后重试。');
-      if (!r.ok) throw new Error(data.error || '生成未完成，请重试。');
+      if (!r.ok || data.error) throw new Error(data.error || '生成未完成，请重试。');
       if (data.mode !== 'ai') throw new Error('服务未返回 AI 创作结果，未展示替代内容。');
       if (action) {
         if (data.action !== action) throw new Error('局部生成返回的字段不匹配，原稿已保留。');

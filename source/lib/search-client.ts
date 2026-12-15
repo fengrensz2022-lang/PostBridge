@@ -1,4 +1,4 @@
-import {apiUrl} from './mode';
+import {apiUrl,showcase} from './mode';
 import type { DiscoveryData } from './discovery';
 import { apiSettingsHeaders } from 'pb-settings';
 const pending = new Map<string, Promise<DiscoveryData>>();
@@ -14,7 +14,7 @@ export function fetchDiscovery(
 
   const key = JSON.stringify([keyword, terms, supplement, bypassCache, limit, checkedIds]);
   if (!signal && !bypassCache && pending.has(key)) return pending.get(key)!;
-  const task = fetch(apiUrl('/api/search'), {
+  const task = fetch(apiUrl('/api/search')+(showcase?'?wait=1':''), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...apiSettingsHeaders() },
     body: JSON.stringify({ keyword, terms, supplement, bypassCache, limit, checkedIds, platform: 'TikTok' }),
@@ -28,7 +28,7 @@ export function fetchDiscovery(
       } catch {
         throw new Error(`无法读取检索结果（HTTP ${r.status}），请检查本地检索服务后重试。`);
       }
-      if (!r.ok) throw new Error(data?.error || `搜索暂时不可用（HTTP ${r.status}），请稍后重试。`);
+      if (!r.ok || data?.error) throw new Error(data?.error || `搜索暂时不可用（HTTP ${r.status}），请稍后重试。`);
       if (!data || !Array.isArray((data as DiscoveryData).posts)) throw Error('搜索结果不完整，请重新检索。');
       return data as DiscoveryData;
     })

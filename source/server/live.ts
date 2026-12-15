@@ -122,6 +122,40 @@ const directorInput = z.object({
   })).min(1).max(20)
 });
 
+// Long cold starts and model responses can outlast a proxy's idle timeout.
+// Opt-in clients parse a single JSON document, including the final error field.
+async function waitForJson(task:Promise<Response>) {
+  let timer:ReturnType<typeof setTimeout> | undefined;
+  const fast=await Promise.race([task,new Promise<null>(resolve=>{
+    timer=setTimeout(()=>resolve(null),12000);
+  })]);
+  clearTimeout(timer);
+  if(fast)return fast;
+  const encoder=new TextEncoder();
+  const padding=encoder.encode(' '.repeat(2048)+'\n');
+  let beat:ReturnType<typeof setInterval>;
+  let cancelled=false;
+  const body=new ReadableStream<Uint8Array>({
+    async start(controller){
+      controller.enqueue(padding);
+      beat=setInterval(()=>controller.enqueue(padding),12000);
+      try{
+        const result=await task;
+        const text=await result.text();
+        if(!cancelled)controller.enqueue(encoder.encode(text));
+      }catch{
+        if(!cancelled)controller.enqueue(encoder.encode(JSON.stringify({error:'服务连接中断，请稍后重试。'})));
+      }finally{
+        clearInterval(beat);
+        if(!cancelled)controller.close();
+      }
+    },
+    cancel(){cancelled=true;clearInterval(beat);}
+  });
+  return new Response(body,{headers:{...noStore,'Content-Type':'application/json; charset=utf-8',
+    'Cache-Control':'private, no-store, no-transform'}});
+}
+
 export async function liveRequest(req: Request, env: Settings, send: typeof fetch = fetch) {
   const url=new URL(req.url);
   const origin=req.headers.get('Origin');
@@ -137,7 +171,10 @@ export async function liveRequest(req: Request, env: Settings, send: typeof fetc
       'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
   }
   if(origin && origin!==url.origin && !cross) return json({error:'请求来源不符。'},403);
-  const response=await serve(req,env,send);
+  const task=serve(req,env,send);
+  const wait=req.method==='POST' && url.searchParams.get('wait')==='1' &&
+    (url.pathname==='/api/search'||url.pathname==='/api/creation');
+  const response=await (wait?waitForJson(task):task);
   if(cross) for(const [key,value] of Object.entries(cors)) response.headers.set(key,value);
   else response.headers.set('Vary','Origin');
   return response;
