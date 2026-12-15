@@ -7,7 +7,7 @@ export type Segment = EditPlan['segments'][number];
 function until(video: HTMLVideoElement, event: string, signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<void>((resolve,reject)=>{
-    const timer = setTimeout(fail, 15000);
+    const timer = setTimeout(timedOut, event==='seeked'?15000:30000);
     function clean() {
       clearTimeout(timer);
       video.removeEventListener(event,ready);
@@ -15,7 +15,12 @@ function until(video: HTMLVideoElement, event: string, signal: AbortSignal) {
       signal.removeEventListener('abort',fail);
     }
     function ready() { clean(); resolve(); }
-    function fail() { clean(); reject(new Error('视频读取失败，请换用 H.264 MP4。')); }
+    function timedOut() { clean(); reject(new Error(event==='seeked'?'定位镜头超时，请重新加载素材。':'视频加载超时，请检查网络后再试。')); }
+    function fail() {
+      clean();
+      reject(signal.aborted ? signal.reason : new Error(video.error?.code===2 ?
+        '视频下载中断，请检查网络后重试。':'视频无法解码，请确认浏览器支持 H.264 MP4。'));
+    }
     video.addEventListener(event,ready);
     video.addEventListener('error',fail);
     signal.addEventListener('abort',fail);
@@ -33,9 +38,10 @@ async function openVideo(clip: SourceVideo, signal: AbortSignal) {
   video.playsInline=true;
   video.preload='auto';
   video.muted=true;
-  video.src=clip.src;
   try {
-    await until(video,'loadeddata',signal);
+    const ready=until(video,'loadeddata',signal);
+    video.src=clip.src;
+    await ready;
     if (!Number.isFinite(video.duration) || video.duration<0.6 || video.duration>600)
       throw new Error('每段视频时长须在 0.6 秒到 10 分钟之间。');
     return video;

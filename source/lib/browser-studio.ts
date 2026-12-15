@@ -3,6 +3,7 @@ import { buildOneClickPlan, editPlanSchema, stripCjk, StudioError, type Creation
 import { localCuts, recutLocal, assembleCuts, type Clip } from './local-cuts';
 import { inspect, lengthOf, renderCut, type SourceVideo } from './browser-cut';
 import { narrate } from './browser-speech';
+import sizes from '../demo-media/luosifen/web-sizes.json';
 import original from '../demo-media/luosifen/project.json';
 
 const prefix='pb-portfolio:';
@@ -34,6 +35,54 @@ function sample(a:Asset) {
 function sources(c:Creation):SourceVideo[] {
   return (c.assets||[]).map(a=>({id:a.id,title:a.name,src:sample(a)?casePath('clips/'+a.name):urls.get(a.id)!}));
 }
+// Seeking a remote MP4 can stall if the host ignores Range. Decode complete local blobs.
+export async function sampleBlob(path:string,signal:AbortSignal):Promise<Blob>{
+  const url=new URL(path,location.origin);
+  for(let attempt=0; ;attempt++){
+    try{
+      const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(45000)]),
+        cache:attempt?'reload':'default'});
+      if(!response.ok || !/^video\/mp4\b/i.test(response.headers.get('Content-Type')||'')){
+        if(!attempt && [502,503,504].includes(response.status))continue;
+        throw Error('示例视频响应异常（HTTP '+response.status+'）。');
+      }
+      const blob=await response.blob();
+      const size=sizes[url.pathname.split('/').pop() as keyof typeof sizes] || Number(response.headers.get('Content-Length'));
+      if(!blob.size || (size && !response.headers.has('Content-Encoding') && size!==blob.size))
+        throw new TypeError('示例视频未下载完整。');
+      return blob;
+    }catch(error){
+      signal.throwIfAborted();
+      if(!attempt && (error instanceof TypeError || (error instanceof Error && error.name==='TimeoutError')))continue;
+      throw Error('无法完整加载 '+url.pathname.split('/').pop()+'，请检查网络后按时间线重新导出。');
+    }
+  }
+}
+
+async function withClips<T>(c:Creation,plan:EditPlan,signal:AbortSignal,run:(clips:SourceVideo[])=>Promise<T>){
+  const clips=sources(c);
+  const pending=clips.filter(clip=>clip.src?.startsWith(casePath('clips/')) &&
+    plan.segments.some(s=>s.assetId===clip.id));
+  const temporary:string[]=[];
+  const stop=new AbortController();
+  async function load(){
+    while(pending.length){
+      const clip=pending.shift()!;
+      const blob=await sampleBlob(clip.src,AbortSignal.any([signal,stop.signal]));
+      stop.signal.throwIfAborted();
+      clip.src=URL.createObjectURL(blob);
+      temporary.push(clip.src);
+    }
+  }
+  try{
+    await Promise.all([load(),load(),load()]);
+    return await run(clips);
+  }finally{
+    stop.abort();
+    temporary.forEach(url=>URL.revokeObjectURL(url));
+  }
+}
+
 function store(c:Creation) {
   sessionStorage.setItem(prefix+c.id,JSON.stringify(c));
 }
@@ -42,7 +91,10 @@ async function show(c:Creation){
     if(!sample(a)) await media(a.id);
   }
   for(const job of c.jobs||[]){
-    if(job.status==='completed' && job.kind==='render') job.output=await media(c.id)+(job.output==='#webm'?'#webm':'');
+    if(job.status==='completed' && job.kind==='render') {
+      job.output=job.bundled && c.luosifenDemo ? casePath('luosifen.mp4')
+        : await media(c.id)+(job.output==='#webm'?'#webm':'');
+    }
   }
   return {...c,assets:c.assets?.map((a,i)=>({...a,src:sources(c)[i].src}))};
 }
@@ -108,7 +160,8 @@ async function render(c:Creation,signal:AbortSignal){
       logs.push(useSample && vo.text===original.plan.voiceover.text && vo.voice===original.plan.voiceover.voice && vo.rate===original.plan.voiceover.rate
         ? '已混入 V45 随包英文音轨。' : '已混入浏览器合成的 Kokoro 英文口播。');
     }
-    const blob=await renderCut(sources(c),plan.segments,canvas,audio,track,!!plan.music,signal,()=>{});
+    const blob=await withClips(c,plan,signal,clips=>
+      renderCut(clips,plan.segments,canvas,audio,track,!!plan.music,signal,()=>{}));
     signal.throwIfAborted();
     await saveBlob(c.id,blob);
     logs.push('已按当前时间线在本机合成 '+plan.segments.length+' 个镜头。');
@@ -124,13 +177,22 @@ export async function browserStudio(path:string,options:RequestInit,signal:Abort
   const method=options.method||'GET';
   const body=typeof options.body==='string'?JSON.parse(options.body):{};
   if(path==='/demo/luosifen'){
-    const assets=original.clips.map(a=>({...a,id:crypto.randomUUID(),type:'video/mp4',
+    const assets=original.clips.map(a=>({...a,id:crypto.randomUUID(),type:'video/mp4',width:360,height:640,size:sizes[a.name as keyof typeof sizes],
       frame:casePath('frames/'+a.name.replace('.mp4','.jpg'))}));
     const segments=original.plan.segments.map(s=>({...s,assetId:assets.find(a=>a.name===s.assetId)!.id}));
     const project:Creation={id:crypto.randomUUID(),topic:'螺蛳粉',references:[],luosifenDemo:true,assets,
       plan:editPlanSchema.parse({...original.plan,segments})};
     store(project);
-    await render(project,signal);
+    try {
+      await render(project,signal);
+    } catch (error) {
+      signal.throwIfAborted();
+      // This file is the packaged export of the original 14 cuts only. Never use it for edited timelines.
+      project.jobs=[{id:crypto.randomUUID(),kind:'render',status:'completed',bundled:true,
+        duration:lengthOf(project.plan!.segments),width:1080,height:1920,updatedAt:Date.now(),
+        logs:[error instanceof Error ? error.message : '本机合成未完成。','当前展示随包预生成样片。可编辑镜头后按时间线重新导出。']}];
+      store(project);
+    }
     return {id:project.id};
   }
   if(path==='/creations' && method==='POST'){

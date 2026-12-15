@@ -5,7 +5,7 @@ import type { TikTokPost } from '../lib/discovery';
 
 export type SelfHostedTikTokResult =
   | { ok: true; posts: TikTokPost[]; queryUsed: string; totalFetched: number; provider: string; requests: number; queries: string[]; duplicates: number; filtered: number }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; status?: 429 | 502 | 503 | 504 };
 
 function asObj(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -108,15 +108,12 @@ export function normalizeSelfHostedItems(
     const desc = cleanText(r.desc ?? r.title ?? '', 1000);
     const title = cleanText(desc || `@${uniqueId} on TikTok`, 300);
 
-    const coverCandidate =
-      video?.originCover ||
-      video?.cover ||
-      video?.dynamicCover ||
-      (asObj(video?.origin_cover)?.url_list as unknown[] | undefined)?.[0] ||
-      (asObj(video?.cover)?.url_list as unknown[] | undefined)?.[0] ||
-      r.origin_cover ||
-      r.cover;
-    const thumbnail = safeImage(coverCandidate);
+    const thumbnail = [video?.originCover,video?.cover,video?.dynamicCover,video?.origin_cover,r.origin_cover,r.cover]
+      .flatMap(value=>{
+        const obj=asObj(value);
+        const urls=obj?.url_list??obj?.urlList;
+        return Array.isArray(urls)?urls:[obj?.url??value];
+      }).map(safeImage).find(Boolean);
 
     const avatarCandidate =
       author?.avatarThumb ||
@@ -225,6 +222,7 @@ export async function searchViaSelfHostedTikTok(
   let requests = 0, raw = 0, duplicates = 0, filtered = 0;
   let skipGeneral = false, skipTags = false, stop = false;
   let lastError = '';
+  let retryUsed=false;
   const available = () => !stop && requests < 32 && Date.now() < deadline && valid.size < targetLimit;
 
   // Each term owns a cursor chain. Only advance to a cursor supplied by that endpoint.
@@ -232,7 +230,7 @@ export async function searchViaSelfHostedTikTok(
   function chain(term:string,tag:boolean):Chain { return {term,tag,cursor:'0',visited:new Set()}; }
   const general = queries.map(q=>chain(q,false));
   const hashtags = tags.map(tag=>chain(tag,true));
-  async function page(c: Chain) {
+  async function page(c: Chain): Promise<boolean> {
     if (c.visited.has(c.cursor) || (c.tag ? skipTags || provider==='evil0ctal' : skipGeneral)) return false;
     c.visited.add(c.cursor);
     usedQueries.add((c.tag ? '#' : '') + c.term);
@@ -243,12 +241,28 @@ export async function searchViaSelfHostedTikTok(
         ? '/api/tiktok/web/fetch_search_video?keyword='+term+'&count=20&offset='+c.cursor
         : '/tiktok/search/general?keyword='+term+'&count=30&offset='+c.cursor+
           (c.searchId ? '&searchId='+encodeURIComponent(c.searchId) : '');
+    async function retryOnce(){
+      // Only replay one transient GET, with its original cursor and within the same budget.
+      if(retryUsed || !available() || deadline-Date.now()<4500)return false;
+      retryUsed=true;
+      await new Promise(resolve=>setTimeout(resolve,900));
+      if(!available())return false;
+      c.visited.delete(c.cursor);
+      return page(c);
+    }
     try {
       // Render Free may be waking up on the first request. Bound the entire search as well.
-      const ms=Math.max(1,Math.min(deadline-Date.now(),requests===0 && renderHost?75000:23000));
+      const ms=Math.max(1,Math.min(deadline-Date.now(),requests===0 && renderHost?65000:23000));
       requests++;
       const res=await fetcher(baseUrl+path,{method:'GET',headers:{Accept:'application/json'},
         redirect:'manual',signal:AbortSignal.timeout(ms)});
+      if([502,503,504].includes(res.status) || (renderHost && res.ok && res.headers.get('content-type')?.includes('text/html'))){
+        lastError='HTTP '+(res.ok?503:res.status);
+        await res.body?.cancel();
+        if(!res.headers.has('Retry-After') && !retryUsed)return retryOnce();
+        if(res.headers.has('Retry-After'))stop=true;
+        return false;
+      }
       if(!res.ok) {
         lastError='HTTP '+res.status;
         if (res.status===429) {
@@ -291,8 +305,8 @@ export async function searchViaSelfHostedTikTok(
       c.cursor=next;
       return true;
     } catch {
-      lastError='请求超时或响应格式错误';
-      return false;
+      lastError='timeout';
+      return retryOnce();
     }
   }
   // Explore the main term, the explicit hashtag and translations before deepening each chain.
@@ -308,9 +322,13 @@ export async function searchViaSelfHostedTikTok(
     if(c.visited.size<3 || (c.tag && skipGeneral))queue.unshift(c);
     else queue.push(c);
   }
-  if(!valid.size && (!exclude.length || (!!lastError && !raw)))return {
-    ok:false, reason:'自托管 TikTok 服务暂无有效视频'+(lastError?'（'+lastError+'）':''),
-  };
+  if(!valid.size && (!exclude.length || (!!lastError && !raw))){
+    const status=lastError==='HTTP 429'?429:lastError==='timeout'||lastError==='HTTP 504'?504:
+      lastError==='HTTP 503'||lastError==='HTTP 502'?503:502;
+    console.warn('PostBridge search unavailable',{status,requests,retryUsed,raw});
+    return {ok:false,status,reason:status===429?'视频源请求频繁，请稍后再试。':
+      status===504?'视频源响应超时，请稍后重试。':status===503?'检索服务暂未就绪，请稍后重试。':'未检索到可核验的视频，请调整关键词。'};
+  }
   return {
     ok:true, posts:[...valid.values()], queryUsed:[...usedQueries].join(' + '),
     totalFetched:raw,requests,duplicates,filtered,queries:[...usedQueries],

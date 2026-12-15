@@ -78,6 +78,7 @@ export type Asset = {
   src?: string;
 };
 export type StudioJob = {
+  bundled?: boolean;
   id: string;
   status: 'queued' | 'running' | 'completed' | 'failed';
   kind: 'inspect' | 'render';

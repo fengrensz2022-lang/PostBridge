@@ -108,8 +108,8 @@ export default function PublishWorkspace() {
             </div>
             <div className="studio-body">
               <p>
-                {job
-                  ? `${job.width}×${job.height} · ${job.duration?.toFixed(1)}秒 · H.264 MP4`
+                {job?.bundled && '预生成样片 · 未包含本机修改 · '}{job
+                  ? `${job.width}×${job.height} · ${job.duration?.toFixed(1)}秒 · ${job.output?.endsWith('#webm')?'WebM':'H.264 MP4'}`
                   : '完成视频制作后，成片会出现在这里。'}
               </p>
               {job && (

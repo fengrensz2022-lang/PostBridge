@@ -97,7 +97,9 @@ export async function generateCreation(
     { role: 'system', content: prompt + '\n' + director },
     { role: 'user', content: JSON.stringify({ ...input, ...(action ? { action, context } : {}) }) },
   ];
-  const signal = AbortSignal.timeout(90000);
+  const started = Date.now();
+  const signal = AbortSignal.timeout(96000);
+  const canRetry = (attempt:number) => attempt===0 && !signal.aborted && Date.now()-started < 71000;
   for (let attempt = 0; attempt < 2; attempt++) {
     let content: string | undefined;
     if (limiter.take('ai:daily', 40, 86400000))
@@ -120,17 +122,27 @@ export async function generateCreation(
         }),
         signal,
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof TypeError && canRetry(attempt)) {
+        await new Promise(resolve=>setTimeout(resolve,750));
+        continue;
+      }
       throw new CreationError(504, 'AI 服务连接失败或超时，未生成新内容。请稍后重试。');
+    }
+    if ([502,503,504].includes(response.status) && !response.headers.has('Retry-After') && canRetry(attempt)) {
+      await response.body?.cancel();
+      await new Promise(resolve=>setTimeout(resolve,750));
+      continue;
     }
     if (response.status >= 300 && response.status < 400)
       throw new CreationError(502, 'AI 接口发生重定向，请检查基地址。');
     if (!response.ok)
       throw new CreationError(
-        response.status === 429 ? 429 : 502,
+        response.status === 429 ? 429 : response.status === 504 ? 504 : 502,
         response.status === 429
           ? 'AI 服务额度或频率已达上限，请稍后再试。'
           : 'AI 服务请求失败，请检查服务端接口地址、模型、密钥与额度。',
+        response.status===402?'balance':[401,403].includes(response.status)?'auth':'upstream',
       );
     try {
       const data = (await response.json()) as {
@@ -174,14 +186,15 @@ export async function generateCreation(
       validateGrounding(result, input);
       return { mode: 'ai', result, generatedAt: new Date().toISOString() };
     } catch (e) {
+      if(signal.aborted)throw new CreationError(504,'生成超时，草稿已保留。');
       console.warn('PostBridge creation validation', {
         errorType: e instanceof Error ? e.name : 'unknown',
         validation: e instanceof CreationError ? e.code || e.message : 'invalid-json-or-incomplete',
         partial: !!action,
       });
-      if (!action && attempt === 0 && content && content.length <= 80000 && !signal.aborted) {
+      if (!action && canRetry(attempt) && (!content || content.length <= 80000)) {
         messages.push(
-          { role: 'assistant', content },
+          { role: 'assistant', content: content || '{}' },
           {
             role: 'user',
             content: JSON.stringify({
@@ -194,8 +207,8 @@ export async function generateCreation(
         );
         continue;
       }
-      if (e instanceof CreationError) throw e;
-      throw new CreationError(502, 'AI 返回格式不完整，未展示未经验证的结果。请重新生成。');
+      if (e instanceof CreationError) throw new CreationError(502,e.message,'validation');
+      throw new CreationError(502, 'AI 返回格式不完整，未展示未经验证的结果。请重新生成。','validation');
     }
   }
   throw new CreationError(502, 'AI 结果校验失败，原稿已保留。');

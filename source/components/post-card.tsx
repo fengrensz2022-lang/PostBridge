@@ -1,17 +1,11 @@
 'use client';
-import { apiUrl, asset } from '../lib/mode';
+import { mediaSrc, rememberCover } from '../lib/reference-cover';
 import { useState, useEffect } from 'react';
 import { Check, Plus, ExternalLink, UserRound, ImageOff, Eye, Headphones } from 'lucide-react';
 import { Button, TikTokMark, Badge } from './ui';
 import { languageLabels, type TikTokPost } from '../lib/discovery';
 import { formatCompactViews } from '../lib/trend-playbook';
 
-function mediaSrc(url?: string): string {
-  if (!url) return '';
-  if (url.startsWith('/api/media')) return apiUrl(url);
-  if (url.startsWith('data:')) return url;
-  return apiUrl('/api/media?url='+encodeURIComponent(url));
-}
 
 export default function PostCard({
   post,
@@ -46,7 +40,8 @@ export default function PostCard({
             alt={post.title}
             loading="lazy"
             referrerPolicy="no-referrer"
-            onLoad={() => console.info('PostBridge image loaded', { id: post.id, kind: 'cover' })}
+            crossOrigin="anonymous"
+            onLoad={e=>rememberCover(post.id,e.currentTarget)}
             onError={() => {
               setImageFailed(true);
               console.info('PostBridge image failed', {

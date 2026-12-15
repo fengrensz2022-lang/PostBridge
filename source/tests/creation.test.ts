@@ -197,3 +197,10 @@ test('无效引文自动修复最多一次，持续虚构时仍拒绝输出',asy
   const api=createAPI({fetcher:(async()=>{calls++;return response(bad);}) as typeof fetch});
   assert.equal((await api(request(),env)).status,502);assert.equal(calls,2);
 });
+
+test('temporary AI gateway error shares one retry with structured repair',async()=>{
+  let calls=0;
+  const api=createAPI({fetcher:async()=>++calls===1 ? new Response('',{status:503}):response(fixture())});
+  assert.equal((await api(request(),env)).status,200);
+  assert.equal(calls,2);
+});

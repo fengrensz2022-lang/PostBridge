@@ -155,7 +155,7 @@ export function createAPI(
       const result = remaining>0 ? await searchViaSelfHostedTikTok(
         base, keyword, terms, remaining, fetcher, [...exclude],
       ) : null;
-      if(result && !result.ok)throw new ApiError(502,result.reason);
+      if(result && !result.ok)throw new ApiError(result.status||502,result.reason);
       let posts=result?.posts || [];
       try { posts=await snapshotPosts(env.DB,posts); } catch {}
       const ids=[...exclude,...posts.map(p=>p.id.replace(/^TikTok:/,''))];
@@ -1026,7 +1026,7 @@ export function createAPI(
             : await rewrite(body, env),
       );
     } catch (e) {
-      if (e instanceof CreationError) return json({ error: e.message }, e.status);
+      if (e instanceof CreationError) return json({ error: e.message, code: e.code }, e.status);
       if (!(e instanceof ApiError)) {
         let detail = e instanceof Error ? e.message : 'unknown';
         for (const value of [env.TAVILY_API_KEY, env.AI_API_KEY])

@@ -284,8 +284,23 @@ async function serve(req: Request, env: Settings, send: typeof fetch) {
         return json(recovered);
       }
     }
-    if(path==='/api/search' && upstream && result.status>=500)
-      return json({error:'自托管 TikTok 检索服务暂未返回有效结果，请稍后重试。'},result.status);
+    if (!result.ok && (result.status>=500 || result.status===429)) {
+      const status=result.status;
+      const code=JSON.parse(raw).code;
+      const retry=result.headers.get('Retry-After');
+      const headers:Record<string,string>=retry?{'Retry-After':retry}:{};
+      if(path==='/api/search' && upstream)
+        return json({error:status===429?'视频源请求频繁，请稍后再试。':
+          status===504?'视频源响应超时，请稍后重试。':status===503?'检索服务正在唤醒或暂不可用，请约一分钟后重试。':
+          '视频源未返回可核验的相关原帖，请调整关键词或稍后再试。'},status,headers);
+      if(path==='/api/creation')
+        return json({error:status===429?'AI 服务请求频繁或额度不足，请稍后再试。':
+          status===504?'AI 生成超时，草稿已保留，请稍后重试。':
+          code==='validation'?'AI 返回的分镜或引用未通过校验，草稿已保留，请重新生成。':
+          code==='balance'?'AI 服务额度不足，请联系站点管理员。':
+          status===503||code==='auth'?'AI 服务配置或授权异常，请联系站点管理员。':
+          'AI 服务暂时不可用，请稍后重试。'},status,headers);
+    }
     if (!result.ok && result.status >= 500)
       return json(
         {

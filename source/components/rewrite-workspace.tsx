@@ -1,4 +1,5 @@
 'use client';
+import { mediaSrc, selectedCover } from '../lib/reference-cover';
 import { apiUrl, asset } from '../lib/mode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -70,15 +71,16 @@ function SectionTitle({ label, children }: { label: string; children?: ReactNode
 }
 function SourceCover({ post }: { post: TikTokPost }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [post.thumbnail]);
+  const [copy,setCopy]=useState(()=>selectedCover(post.id));
+  useEffect(() => {setFailed(false);setCopy(selectedCover(post.id));}, [post.id,post.thumbnail]);
   return (
     <div className="rw-source-cover">
-      {post.thumbnail && !failed ? (
+      {(copy || post.thumbnail) && !failed ? (
         <img
-          src={apiUrl('/api/media?url=' + encodeURIComponent(post.thumbnail))}
+          src={copy || mediaSrc(post.thumbnail)}
           alt="参考帖封面"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => copy ? setCopy(undefined) : setFailed(true)}
         />
       ) : (
         <div className="rw-cover-placeholder">
@@ -397,7 +399,7 @@ export default function RewriteWorkspace() {
     setPartial(action ?? null);
     const controller = new AbortController();
     abort.current = controller;
-    const timeout = setTimeout(() => controller.abort(), 100000);
+    const timeout = setTimeout(() => controller.abort(), 116000);
     const refs = sourcePayload(references),
       fingerprint = creationFingerprint(effectiveBrief, references);
     try {

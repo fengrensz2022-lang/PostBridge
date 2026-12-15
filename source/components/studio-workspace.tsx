@@ -843,7 +843,7 @@ export default function StudioWorkspace() {
           <section className="studio-panel">
             <header>
               {recut ? '老片出海' : '一键剪辑'}
-              <small className="asset-count">{selected ? '原片预览' : output ? '已导出成片' : ''}</small>
+              <small className="asset-count">{selected ? '原片预览' : output?.bundled ? '预生成样片' : output ? '已导出成片' : ''}</small>
             </header>
             <div
               className={'studio-monitor pb-monitor' + (dragging ? ' is-dragging' : '')}
@@ -918,6 +918,7 @@ export default function StudioWorkspace() {
                 </div>
               )}
             </div>
+            {output?.bundled && !selected && <p className="studio-help" role="status">{output.logs.join(' ')}</p>}
             <div className="pb-preview-footer">
               <span>9:16 · 1080p</span>
               {plan.segments.length > 0 ? (

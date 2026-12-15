@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { saveReferenceCovers } from '../lib/reference-cover';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Search,
@@ -236,6 +237,12 @@ export default function SearchWorkspace() {
         } catch {}
       }
     }
+    refsToUse = refsToUse.map(ref => {
+      const current=posts.find(post=>post.id===ref.id);
+      return current?.thumbnail ? {...ref, thumbnail:current.thumbnail} : ref;
+    });
+    saveReferenceCovers(refsToUse);
+    try { localStorage.setItem(referenceStorageKey(query),JSON.stringify(refsToUse)); } catch {}
     try {
       const c = await ensureCreation(query, {
         references: refsToUse,
