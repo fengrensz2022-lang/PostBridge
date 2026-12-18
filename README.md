@@ -2,7 +2,7 @@
 
 中国美食创作者准备向海外观众介绍一道菜时，怎样判断什么值得讲，又怎样把选题变成能拍的镜头？PostBridge 把同主题样本、引用依据、跨文化改写和剪辑结果放进同一个工作流。基于 Creator Lab V45 增量开发。
 
-## 体验入口
+## 体验入口（要开梯子才能预览！！！！）
 
 [GitHub Pages](https://fengrensz2022-lang.github.io/PostBridge/) 和 [Cloudflare](https://postbridge-live.fengrensz2022.workers.dev/) 使用同一套 V45 页面和同一个 Worker。两个站点的浏览器草稿和视频各自保存在访问它们的浏览器中。
 
