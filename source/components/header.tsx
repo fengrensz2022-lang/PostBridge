@@ -1,9 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { Bookmark } from 'lucide-react';
-
+import { asset } from '../lib/mode';
+import type { ReactNode } from 'react';
 
 type Props = {
+  children?: ReactNode;
   step?: 'home' | 'search' | 'rewrite' | 'studio' | 'publish';
   count?: number;
   onReferences?: () => void;
@@ -13,6 +15,7 @@ type Props = {
   publishHref?: string;
 };
 export function Header({
+  children,
   step = 'home',
   count = 0,
   onReferences,
@@ -31,8 +34,8 @@ export function Header({
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="PostBridge 首页">
+        <img src={asset('/art/bridge.svg')} alt="" width="44" height="40" />
         PostBridge
-        <span />
       </Link>
       <nav aria-label="主导航">
         {items.map(([name, label, href]) => (
@@ -54,6 +57,7 @@ export function Header({
         ))}
       </nav>
       <div className="header-actions">
+        {children}
         {onReferences && (
           <button className="ref-count" onClick={onReferences}>
             <Bookmark size={15} />
@@ -69,7 +73,11 @@ export function Header({
 export function BrandFooter() {
   return (
     <footer className="brand-footer">
-      <span>POSTBRIDGE · CREATOR LAB · OVERSEAS FOOD ENGINE</span>
+      <Link href="/" aria-label="返回 PostBridge 首页">
+        <img src={asset('/art/bridge.svg')} width="32" height="28" alt="" />
+        PostBridge
+      </Link>
+      <span>中国美食，世界餐桌</span>
     </footer>
   );
 }

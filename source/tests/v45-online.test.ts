@@ -42,14 +42,21 @@ test('real MP4 byte ranges and web sample sizes',async()=>{
     assert.equal(r.status,206);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes.subarray(start,end));
   }
 });
-test('trial retains ten actual assets and an editable 18s timeline when recording is unavailable',async()=>{
+test('trial opens ten assets and an editable 18s timeline without starting a real-time recording',async()=>{
   const store=new Map<string,string>();
   const previous=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const doc=Object.getOwnPropertyDescriptor(globalThis,'document');
+  let attempts=0;
+  Object.defineProperty(globalThis,'document',{configurable:true,get(){attempts++;throw Error('unexpected recording');}});
   Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)}});
   try{
     const signal=new AbortController().signal;
     const {id}=await browserStudio('/demo/luosifen',{method:'POST'},signal);
     const c=await browserStudio('/creations/'+id,{},signal);
+    assert.equal(attempts,0);
+    const proxy=readFileSync('public/case/luosifen-preview.mp4');
+    assert.ok(proxy.length < sizes['luosifen.mp4']);
+    assert.ok(proxy.indexOf('moov')>0 && proxy.indexOf('moov')<proxy.indexOf('mdat'));
     assert.equal(c.assets.length,10);assert.equal(c.plan.segments.length,14);
     assert.equal(c.jobs[0].bundled,true);assert.equal(c.jobs[0].output,casePath('luosifen.mp4'));
     assert.ok(Math.abs(c.jobs[0].duration-18)<0.001);
@@ -60,5 +67,7 @@ test('trial retains ten actual assets and an editable 18s timeline when recordin
   }finally{
     if(previous)Object.defineProperty(globalThis,'sessionStorage',previous);
     else Reflect.deleteProperty(globalThis,'sessionStorage');
+    if(doc)Object.defineProperty(globalThis,'document',doc);
+    else Reflect.deleteProperty(globalThis,'document');
   }
 });

@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { Header } from './header';
-import { Button, Input, TikTokMark } from './ui';
+import { Button, Input } from './ui';
+import { asset } from '../lib/mode';
 import PostCard from './post-card';
 import ViralPlaybook from './viral-playbook';
 import TranscriptModal from './transcript-modal';
@@ -356,7 +357,7 @@ export default function SearchWorkspace() {
         <aside className={`search-sidebar ${filtersOpen ? 'filters-open' : ''}`} aria-label="搜索管理与筛选">
           <section className="sidebar-intro">
             <h1>爆款拆解</h1>
-            <span className="intro-circle" aria-hidden="true" />
+            <img src={asset('/art/river.svg')} alt="" className="page-river" />
           </section>
           <form onSubmit={submit} className="sidebar-form">
             <div className="current-search">
@@ -484,15 +485,6 @@ export default function SearchWorkspace() {
               </Button>
             </section>
           </div>
-          <div className="sidebar-watermark" aria-hidden="true">
-            <span />
-            <TikTokMark />
-            <b>
-              GOOD FOOD.
-              <br />
-              NEW STORIES.
-            </b>
-          </div>
         </aside>
         <section className="results-main" aria-label="TikTok 搜索结果">
           <div ref={topRef} className="results-heading">
@@ -616,8 +608,8 @@ export default function SearchWorkspace() {
               </div>
             </div>
           ) : !query ? (
-            <div className="result-empty">
-              <Search size={34} />
+            <div className="result-empty discovery-start">
+              <img className="tool-print" src={asset('/art/discover.svg')} alt="" width="240" height="170" />
               <h3>选一道菜，看看大家怎么拍</h3>
               <div className="food-chips">
                 {foodExamples.map((food) => (

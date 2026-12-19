@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
-import { asset } from '../lib/mode';
+import { asset, showcase } from '../lib/mode';
 import { studioRequest } from '../lib/studio';
 
 type DemoProps = {
   disabled?: boolean;
   inEditor?: boolean;
+  compact?: boolean;
   onPendingChange?: (pending: boolean) => void;
 };
 
-export function LuosifenDemo({ disabled = false, inEditor = false, onPendingChange }: DemoProps) {
+export function LuosifenDemo({ disabled = false, inEditor = false, compact = false, onPendingChange }: DemoProps) {
   const starting = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -48,15 +49,15 @@ export function LuosifenDemo({ disabled = false, inEditor = false, onPendingChan
   }
 
   return (
-    <div className="luosifen-demo">
+    <div className={compact ? 'luosifen-demo sample-action' : 'luosifen-demo'}>
       <button type="button" onClick={start} disabled={disabled || pending} aria-busy={pending}>
-        <img src={asset("/luosifen-demo.jpg")} width="44" height="44" alt="" />
-        <span>
+        {!compact && <img src={asset('/luosifen-demo.jpg')} width="44" height="44" alt="" />}
+        {!compact && <span>
           螺蛳粉 · 10 段实拍
-          <small>{inEditor ? '免上传 · 新建项目 · 18 秒成片' : '随包英文音轨 · 本机试剪 18 秒短片'}</small>
-        </span>
+          <small>{showcase ? '18 秒预生成样片 · 可编辑时间线' : '随包英文音轨 · 本机试剪 18 秒短片'}</small>
+        </span>}
         <strong>
-          {pending ? '正在试剪，请保持前台' : inEditor ? '一键试剪' : '测试效果'}
+          {pending ? '正在打开…' : inEditor ? '一键试剪' : compact ? '用这组素材试剪' : '体验试剪'}
           {pending ? <Loader2 className="spin" size={16} /> : <ArrowUpRight size={16} />}
         </strong>
       </button>

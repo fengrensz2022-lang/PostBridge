@@ -8,6 +8,7 @@ for (const f of [
   'search-archive.json',
   'recipe.json',
   'luosifen.mp4',
+  'luosifen-preview.mp4',
   ...Array.from({ length: 10 }, (_, i) => 'clips/' + String(i + 1).padStart(2, '0') + '.mp4'),
 ])
   if (!existsSync('public/case/' + f)) throw Error('Missing ' + f);

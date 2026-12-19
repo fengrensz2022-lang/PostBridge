@@ -505,7 +505,7 @@ export default function RewriteWorkspace() {
         <aside className="rw-settings" aria-label="创作需求设置">
           <div className="rw-intro">
             <h1>跨文化二创</h1>
-            <i aria-hidden="true" />
+            <img src={asset('/art/river.svg')} alt="" className="page-river" />
           </div>
           <form onSubmit={(e) => generate(e)} className="rw-form">
             {brief.topic && (
@@ -871,7 +871,7 @@ export default function RewriteWorkspace() {
               </div>
             ) : (
               <div className="rw-panel rw-empty-plan">
-                <Clapperboard size={34} />
+                <img className="tool-print" src={asset('/art/write.svg')} alt="" width="240" height="170" />
                 <h3>{loading ? '正在整理拍摄方案…' : '从一道菜开始策划'}</h3>
                 <p>
                   {loading
@@ -879,6 +879,7 @@ export default function RewriteWorkspace() {
                     : '填写使用场景和菜品亮点，生成开场、分镜和双语发布文案。'}
                 </p>
                 {configured === false && <p>暂时无法连接模型。</p>}
+                {loading && <div className="paper-progress" aria-hidden="true" />}
               </div>
             )}
           </section>

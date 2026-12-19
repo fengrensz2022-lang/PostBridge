@@ -180,19 +180,13 @@ export async function browserStudio(path:string,options:RequestInit,signal:Abort
     const assets=original.clips.map(a=>({...a,id:crypto.randomUUID(),type:'video/mp4',width:360,height:640,size:sizes[a.name as keyof typeof sizes],
       frame:casePath('frames/'+a.name.replace('.mp4','.jpg'))}));
     const segments=original.plan.segments.map(s=>({...s,assetId:assets.find(a=>a.name===s.assetId)!.id}));
-    const project:Creation={id:crypto.randomUUID(),topic:'螺蛳粉',references:[],luosifenDemo:true,assets,
-      plan:editPlanSchema.parse({...original.plan,segments})};
+    const plan=editPlanSchema.parse({...original.plan,segments});
+    const project:Creation={id:crypto.randomUUID(),topic:'螺蛳粉',references:[],luosifenDemo:true,assets,plan};
+    // Only the untouched trial has a matching export. Edits always go through render().
+    project.jobs=[{id:crypto.randomUUID(),kind:'render',status:'completed',bundled:true,
+      plan,duration:lengthOf(plan.segments),width:1080,height:1920,updatedAt:Date.now(),
+      logs:['预生成样片 · 14 个镜头。修改后，请按时间线导出新成片。']}];
     store(project);
-    try {
-      await render(project,signal);
-    } catch (error) {
-      signal.throwIfAborted();
-      // This file is the packaged export of the original 14 cuts only. Never use it for edited timelines.
-      project.jobs=[{id:crypto.randomUUID(),kind:'render',status:'completed',bundled:true,
-        duration:lengthOf(project.plan!.segments),width:1080,height:1920,updatedAt:Date.now(),
-        logs:[error instanceof Error ? error.message : '本机合成未完成。','当前展示随包预生成样片。可编辑镜头后按时间线重新导出。']}];
-      store(project);
-    }
     return {id:project.id};
   }
   if(path==='/creations' && method==='POST'){

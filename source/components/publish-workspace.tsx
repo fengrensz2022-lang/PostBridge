@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { asset } from '../lib/mode';
 import { StudioHeader, EmptyVideo } from './studio-workspace';
+import { StudioPlayer } from './studio-player';
 import { studioRequest, type Creation } from '../lib/studio';
 import { Button } from './ui';
 export default function PublishWorkspace() {
@@ -101,14 +102,15 @@ export default function PublishWorkspace() {
             <header>成片预览</header>
             <div className="studio-monitor">
               {job?.output ? (
-                <video ref={video} src={job.output} controls playsInline preload="metadata" />
+                <StudioPlayer key={job.output} player={video} src={job.output} bundled={job.bundled}
+                  onReady={player => { if (cover > 0) player.currentTime = cover; }} />
               ) : (
                 <EmptyVideo publish id={c?.id} />
               )}
             </div>
             <div className="studio-body">
               <p>
-                {job?.bundled && '预生成样片 · 未包含本机修改 · '}{job
+                {job?.bundled && '预生成样片 · 540p 预览 · 原版下载 '}{job
                   ? `${job.width}×${job.height} · ${job.duration?.toFixed(1)}秒 · ${job.output?.endsWith('#webm')?'WebM':'H.264 MP4'}`
                   : '完成视频制作后，成片会出现在这里。'}
               </p>

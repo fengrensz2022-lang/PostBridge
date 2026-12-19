@@ -2,6 +2,7 @@
 import {asset,showcase} from '../lib/mode';
 import {creationModes,type CreationMode} from '../lib/creation';
 import { LuosifenDemo } from './luosifen-demo';
+import { StudioPlayer } from './studio-player';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { Loader2, Trash2, Upload, Zap, Film } from 'lucide-react';
@@ -745,7 +746,7 @@ export default function StudioWorkspace() {
                 </label>
               )}
 
-              {!c && !assets.length && <LuosifenDemo disabled={blocked} onPendingChange={setDemoPending} />}
+              {!c && recut && !assets.length && <LuosifenDemo disabled={blocked} onPendingChange={setDemoPending} />}
               {busy.startsWith('上传第') && (
                 <Button
                   variant="outline"
@@ -853,18 +854,15 @@ export default function StudioWorkspace() {
               onDragLeave={onDragLeave}
             >
               {preview ? (
-                <video
-                  ref={video}
+                <StudioPlayer
+                  player={video}
                   key={preview}
                   src={preview}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  onLoadedMetadata={(e) => {
-                    if (seek.current !== null && selected) e.currentTarget.currentTime = seek.current;
+                  bundled={!selected && output?.bundled}
+                  onReady={(player) => {
+                    if (seek.current !== null && selected) player.currentTime = seek.current;
                     seek.current = null;
                   }}
-                  onError={() => setMessage('当前浏览器无法预览此文件，请检查编码或换用 H.264 MP4。')}
                 />
               ) : (
                 <button
@@ -873,9 +871,8 @@ export default function StudioWorkspace() {
                   disabled={blocked}
                   onClick={() => (assets.length ? showClip(assets[0].id) : uploadInput.current?.click())}
                 >
-                  <span className="pb-upload-icon">
-                    <Upload size={38} />
-                  </span>
+                  <img className="tool-print" width="240" height="170" alt=""
+                    src={asset(recut ? '/art/sail.svg' : '/art/cut.svg')} />
                   <strong>
                     {assets.length
                       ? '预览素材'
@@ -892,7 +889,7 @@ export default function StudioWorkspace() {
                         ? '提取高光，添加英文字幕与口播'
                         : '按动作选镜，自动拼接多段视频'}
                   </span>
-                  {!assets.length && <b>选择视频</b>}
+                  {!assets.length && <b><Upload size={16} />选择视频</b>}
                 </button>
               )}
               {isRenderingUI && (
@@ -918,9 +915,11 @@ export default function StudioWorkspace() {
                 </div>
               )}
             </div>
-            {output?.bundled && !selected && <p className="studio-help" role="status">{output.logs.join(' ')}</p>}
+            {output?.bundled && !selected && <p className="studio-help sample-notice" role="status">{output.logs.join(' ')}</p>}
             <div className="pb-preview-footer">
-              <span>9:16 · 1080p</span>
+              <span>{!selected && output?.bundled ? '预览 540p · 下载 1080p' : '9:16 · 1080p'}</span>
+              {selected && output && <button onClick={() => setSelected('')}>返回成片</button>}
+              {!selected && output?.bundled && <a href={output.output} download="螺蛳粉.mp4">下载高清样片</a>}
               {plan.segments.length > 0 ? (
                 <span>预计 {plan.segments.reduce((n, s) => n + seconds(s), 0).toFixed(1)} 秒</span>
               ) : null}
@@ -1105,22 +1104,25 @@ export default function StudioWorkspace() {
                 </div>
 
                 <div ref={rail} className="studio-timeline" aria-label="剪辑时间线">
-                  {plan.segments.map((s, i) => (
-                    <button
-                      key={i}
-                      aria-label={'编辑镜头 ' + (i + 1)}
-                      aria-pressed={activeShot === i}
-                      aria-invalid={invalidShot === i}
-                      onClick={() => {
-                        setShot(i);
-                        showClip(s.assetId, s.start);
-                      }}
-                    >
-                      <b>{String(i + 1).padStart(2, '0')}</b>
-                      <br />
-                      {seconds(s).toFixed(1)}s
-                    </button>
-                  ))}
+                  {plan.segments.map((s, i) => {
+                    const frame = assets.find(a => a.id === s.assetId)?.frame;
+                    return (
+                      <button
+                        key={i}
+                        aria-label={'编辑镜头 ' + (i + 1)}
+                        aria-pressed={activeShot === i}
+                        aria-invalid={invalidShot === i}
+                        onClick={() => {
+                          setShot(i);
+                          showClip(s.assetId, s.start);
+                        }}
+                      >
+                        {frame && <img src={frame} alt="" />}
+                        <b>{String(i + 1).padStart(2, '0')}</b>
+                        <span>{seconds(s).toFixed(1)}s</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {!plan.segments.length && (
                   <p className="studio-help">
@@ -1325,7 +1327,7 @@ export default function StudioWorkspace() {
                   : inspecting
                     ? `还有 ${inspectCount} 段待检测`
                     : latest?.status === 'completed'
-                      ? '已生成视频'
+                      ? (latest.bundled ? '已载入预生成样片' : '已生成视频')
                       : assets.length
                         ? `可用素材 ${readyAssets.length} / ${assets.length}`
                         : '等待添加素材'}

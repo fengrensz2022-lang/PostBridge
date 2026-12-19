@@ -27,10 +27,10 @@ import {
 import { API_SETTINGS_EVENT, apiSettingsHeaders } from 'pb-settings';
 
 const DIMENSION_META: Record<PlaybookDimension, { accent: string; badgeBg: string; icon: typeof Zap }> = {
-  hook: { accent: '#e94b27', badgeBg: '#fff1ed', icon: Zap },
-  visual: { accent: '#1d56e8', badgeBg: '#edf3ff', icon: Eye },
+  hook: { accent: '#ae432d', badgeBg: '#fff1ed', icon: Zap },
+  visual: { accent: '#305c57', badgeBg: '#e7f1ec', icon: Eye },
   audio: { accent: '#161614', badgeBg: '#f3f2ea', icon: Volume2 },
-  culture: { accent: '#7a8a00', badgeBg: '#f6fad4', icon: Globe2 },
+  culture: { accent: '#816025', badgeBg: '#f5eedb', icon: Globe2 },
 };
 
 type Props = {
